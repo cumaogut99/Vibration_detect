@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Titreşimle Arıza Tespiti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<header class="strip">
+  <div class="brand">
+    <h1>Titreşimle arıza tespiti</h1>
+    <p>Pistonlu motor ve yardımcı ekipmanında mekanizma, zaman sinyali ve FFT yan yana: her hareketi ağır çekimde izleyin, parametreyi değiştirin, spektrumdaki izini görün.</p>
+  </div>
+  <nav id="tabs" class="scroll" aria-label="Dersler"></nav>
+</header>
+
+<main class="stage">
+  <section class="view" aria-label="3B animasyon">
+    <div id="three"></div>
+    <div class="hud top"><h2 id="sTitle">Yükleniyor…</h2><p id="sHud"></p></div>
+    <div class="hud bot"><span id="tClock"></span><span>Sürükle: döndür · Tekerlek: yakınlaş · Boşluk: oynat/duraklat</span></div>
+    <div id="loading">3B sahne yükleniyor… Uzun sürerse internet bağlantısını kontrol edin (Three.js CDN'den yüklenir).</div>
+  </section>
+
+  <section class="plots" aria-label="Sinyal grafikleri">
+    <div class="plot"><canvas id="cvTime" aria-label="Zaman sinyali"></canvas></div>
+    <div class="plot"><canvas id="cvSpec" aria-label="FFT spektrumu"></canvas></div>
+  </section>
+
+  <aside class="panel">
+    <div class="btns">
+      <button id="play" type="button">Duraklat</button>
+      <button id="rewind" type="button" class="ghost">Başa sar</button>
+    </div>
+    <label class="row"><span>Ağır çekim</span><output id="oSpeed"></output>
+      <input type="range" id="gSpeed" min="-4" max="0" step="0.01" value="-1"></label>
+    <label class="row"><span>Titreşim büyütme (görsel)</span><output id="oExag"></output>
+      <input type="range" id="gExag" min="0" max="3" step="0.1" value="1"></label>
+    <label class="row chk"><input type="checkbox" id="gDb"><span>FFT'yi dB ölçekte göster</span></label>
+
+    <div id="controls"></div>
+    <article id="lesson"></article>
+  </aside>
+</main>
+
+<footer>Sinyaller eğitim amacıyla fiziksel modellerden sentezlenmiştir; genlikler temsilidir, frekans ilişkileri (order, GMF, BPFO…) gerçek formüllerle hesaplanır. Ağır çekimde mekanizma ve sinyal aynı fiziksel zamanı paylaşır.</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

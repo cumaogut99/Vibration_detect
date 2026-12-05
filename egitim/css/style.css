@@ -1,0 +1,86 @@
+/* VOICE: calm, exact engineering tutor — every number earns its place
+   IDEA: a test-bench datasheet: the mechanism on the bench, the analyser traces beneath it
+   PICTURE: live 3D slow-motion mechanism, synced time trace and FFT under it
+   COLOUR and TYPE: cobalt title strip, white, ink, pale cobalt zones; Space Grotesk + Inter
+   LAYOUT: strip with lesson tabs; 3D stage + lesson panel on the right; analyser band below */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0a0d18);
+  --ink:light-dark(#0b1020,#e8ecfb);
+  --muted:light-dark(#56607a,#9aa6c6);
+  --line:light-dark(#d9e0f5,#232b45);
+  --zone:light-dark(#eef2ff,#0f1528);
+  --card:light-dark(#ffffff,#0c1121);
+  --cobalt:light-dark(#1240e0,#7891ff);
+  --accent:light-dark(#d93a24,#ff6a52);
+  --grid:light-dark(#e7ecfa,#1a2240);
+  --strip:#1240e0}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+
+.strip{background:var(--strip);color:#fff;padding:12px max(2vw,16px) 0}
+.strip h1{font:600 clamp(24px,2.6vw,32px)/1.05 "Space Grotesk",Inter,sans-serif;margin:0 0 6px;text-wrap:balance}
+.strip p{margin:0 0 8px;color:#d9e2ff;font-size:14px;max-width:110ch}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:#dfe6ff;text-decoration:none;padding:0 16px;font:500 15px Inter,sans-serif;border-radius:6px 6px 0 0;min-height:44px;display:flex;align-items:center;white-space:nowrap}
+nav a:hover{background:#ffffff1f}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-areas:"view panel" "plots panel";grid-template-rows:minmax(340px,52vh) auto}
+.view{grid-area:view;position:relative;background:var(--zone);overflow:hidden}
+#three{position:absolute;inset:0}
+#three canvas{display:block;touch-action:none}
+.labels{position:absolute;inset:0;pointer-events:none;z-index:1}
+.hud{position:absolute;left:16px;right:16px;pointer-events:none;z-index:2}
+.hud.top{top:0;left:0;right:0;padding:10px 16px 22px;background:linear-gradient(var(--zone) 55%,transparent)}
+.hud h2{font:600 24px/1.1 "Space Grotesk",Inter,sans-serif;margin:0}
+.hud p{margin:4px 0 0;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;max-width:80ch}
+.hud.bot{bottom:10px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#loading{position:absolute;inset:auto 16px 40px;color:var(--muted);font-size:14px}
+
+.lbl{font:500 12px/1.2 Inter,sans-serif;color:var(--ink);background:light-dark(#ffffffe6,#0c1121e6);border:1px solid light-dark(#1240e033,#7891ff55);padding:3px 7px;border-radius:4px;white-space:nowrap;pointer-events:none}
+.lbl.hot{background:var(--accent);color:#fff;border-color:transparent}
+.lbl.num{font:600 14px "Space Grotesk",Inter,sans-serif;padding:2px 8px}
+
+.plots{grid-area:plots;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px;background:var(--bg)}
+.plot{position:relative;height:clamp(200px,26vh,270px);background:var(--card);border:1px solid var(--line);border-radius:6px}
+.plot canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+
+.panel{grid-area:panel;border-left:1px solid var(--line);padding:16px 18px 28px;overflow:auto;max-height:calc(52vh + 300px)}
+.panel h3{font:600 18px/1.2 "Space Grotesk",Inter,sans-serif;margin:22px 0 6px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{min-height:44px;padding:0 18px;font:600 15px Inter,sans-serif;border-radius:6px;border:1px solid var(--cobalt);background:var(--cobalt);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--cobalt)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;margin:10px 0;font-size:14px}
+.row output{font-variant-numeric:tabular-nums;color:var(--cobalt);font-weight:600;white-space:nowrap}
+.row input[type=range]{grid-column:1/-1;width:100%;height:30px;accent-color:var(--cobalt);margin:0}
+.row select{grid-column:1/-1;width:100%;min-height:44px;font:16px Inter,sans-serif;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.row.chk{grid-template-columns:auto minmax(0,1fr);cursor:pointer;min-height:36px}
+.row.chk input{width:20px;height:20px;accent-color:var(--cobalt);margin:0}
+
+#lesson{font-size:15px}
+#lesson p,#lesson li{max-width:68ch}
+#lesson ul{padding-left:20px;margin:6px 0}
+#lesson li{margin:4px 0}
+#lesson .eq{font:500 15px/1.5 "Space Grotesk",Inter,sans-serif;background:var(--zone);padding:8px 12px;border-radius:6px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+#lesson .try{background:var(--zone);padding:10px 14px;border-radius:6px;margin-top:12px}
+#lesson .try b{font-family:"Space Grotesk",Inter,sans-serif}
+#lesson code{font:500 14px "Space Grotesk",Inter,sans-serif;color:var(--cobalt)}
+
+footer{padding:16px max(2vw,16px);color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+
+@media (max-width:1000px){
+  .stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"view" "plots" "panel";grid-template-rows:auto}
+  .view{height:min(64vh,540px);min-height:340px}
+  .plots{grid-template-columns:minmax(0,1fr)}
+  .panel{max-height:none;border-left:0;border-top:1px solid var(--line)}
+}
+@media (max-width:600px){
+  .hud h2{font-size:19px}
+  .hud.bot span:last-child{display:none}
+  .strip p{font-size:14px}
+}
