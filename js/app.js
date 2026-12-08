@@ -1,22 +1,26 @@
 /* ==========================================================================
-   js/app.js — Presentation Deck Controller & 60fps Lifecycle Engine
+   js/app.js — 16-Slide Presentation Controller & 60fps Lifecycle Engine
    ========================================================================== */
 (function (global) {
   'use strict';
 
   const SLIDE_META = [
-    { id: 'slide1',  title: 'Güç Aktarma Hattı Genel Bakış',      desc: 'Pistonlu motor, redüksiyon dişli kutusu ve pervane etkileşimli mimari' },
-    { id: 'slide2',  title: 'Dayanım Testi vs. Arıza Teşhisi',    desc: 'Titreşimin vereceği zarar ile arızanın titreşimle tespiti ayrımı' },
-    { id: 'slide3',  title: 'F-16 9g vs. Motor 80g Fiziği',       desc: '0 Hz sürekli manevra ivmesi ile yüksek frekanslı salınım farkı' },
-    { id: 'slide4',  title: 'Temel Sinyal İşleme (FFT & Zarf)',   desc: '3 bileşenli sentezleyici, yan bantlar ve zarf demodülasyonu' },
-    { id: 'slide5',  title: 'Pistonlu Motor 1: Yanma & Tekleme',  desc: '1-3-4-2 ateşleme, 0.5X misfire, 6–12 kHz vuruntu (knock), 1X balans' },
-    { id: 'slide6',  title: 'Pistonlu Motor 2: Mekanik Arızalar', desc: 'Piston slap, kaymalı yatak, oil whirl, supap, burulma TVD, takoz' },
-    { id: 'slide7',  title: 'Redüksiyon Dişli Kutusu (PSRU)',     desc: 'GMF, kırık diş yan bantları, eksantriklik, aşınma, gear hammer' },
-    { id: 'slide8',  title: 'Rulmanlar & Zarf (Envelope)',        desc: 'BPFO, BPFI (±1X yük bölgesi), BSF, FTF ve 4 hasar evresi' },
-    { id: 'slide9',  title: 'Pervane & İtki Sistemi',             desc: 'Kütle dengesizliği vs. hatve hatası (eksenel & tork testi), BPF' },
-    { id: 'slide10', title: 'Yardımcı Ekipmanlar',                desc: 'Turboşarj (oil whirl, surge), pompa kavitasyonu, alternatör/kayış' },
-    { id: 'slide11', title: 'Eksiksiz Arıza Teşhis Matrisi',      desc: '29 arıza tipi — filtrelenebilir saha ve test hücresi başucu rehberi' },
-    { id: 'slide12', title: 'Sensör Haritası & Vaka Sınavı',      desc: '6 sensör yerleşimi, 5 adımlı teşhis akışı ve 3 gerçekçi vaka' }
+    { id: 'slide1',  title: 'Güç Aktarma Hattı Genel Bakış',       desc: '3B Pistonlu Motor, Redüksiyon Dişli Kutusu (PSRU) ve 3-Palli Pervane' },
+    { id: 'slide2',  title: 'Dayanım Testi vs. Arıza Tespiti',     desc: 'Titreşimin vereceği zarar ile arızanın titreşimle teşhisi ayrımı' },
+    { id: 'slide3',  title: 'Canlı Kanıt: Yeşil RMS, Gizli Arıza', desc: 'Genel RMS normal sınırdayken Zarf spektrumu ile erken rulman teşhisi' },
+    { id: 'slide4',  title: 'F-16 9g vs. Motor 80g Fiziği',        desc: '3B F-16 sürekli 9g manevrası vs. yüksek frekanslı mikro-salınım' },
+    { id: 'slide5',  title: 'Temel Sinyal İşleme (FFT & Zarf)',    desc: '3B helezon yaylı kütle, 3 frekans sentezleyici, yan bant & zarf' },
+    { id: 'slide6',  title: 'Motor 1/3: Yanma, Tekleme & Vuruntu', desc: '3B 4 silindirli motor: 0.5X misfire, 6–12 kHz knock, 1X balans' },
+    { id: 'slide7',  title: 'Motor 2/3: Piston Slap & Yatak',      desc: '3B piston etek çarpması, kaymalı yatak boşluğu, 0.44X oil whirl' },
+    { id: 'slide8',  title: 'Motor 3/3: Supap, TVD & Takoz',       desc: '3B 0.5X kam/supap mekanizması, burulma damperi ve yırtık takoz' },
+    { id: 'slide9',  title: 'Redüksiyon Dişli Kutusu (PSRU)',      desc: '3B involüt dişliler: GMF, kırık diş yan bantları ve gear hammer' },
+    { id: 'slide10', title: 'Rulmanlar & Hilbert Zarf Analizi',    desc: '3B bilyalı rulman kesiti: BPFO, BPFI (±1X), BSF, FTF & 4 evre' },
+    { id: 'slide11', title: 'Pervane & İtki (Thrust) Sistemi',     desc: '3B karbon pervane: Kütle balansı (radyal) vs. Hatve hatası (eksenel)' },
+    { id: 'slide12', title: 'Yardımcı Ekipmanlar',                 desc: '3B çift çarklı turboşarj, kavitasyon pompası ve kayış/alternatör' },
+    { id: 'slide13', title: 'Eksiksiz Arıza Teşhis Matrisi',       desc: '29 arıza tipi — filtrelenebilir saha ve test hücresi referansı' },
+    { id: 'slide14', title: '3B Sensör Yerleşim Haritası',         desc: 'S1–S6 sensör konumları, saplama montaj ve bant genişliği' },
+    { id: 'slide15', title: '5 Adımlı Teşhis Akışı & Montaj',      desc: 'Sistematik test hücresi akışı ve montaj tipi bant kıyaslaması' },
+    { id: 'slide16', title: 'Test Hücresi Vaka Sınavı',            desc: '4 gerçekçi arıza senaryosu ile ekiple canlı teşhis pratiği' }
   ];
 
   let currentIndex = 0;
@@ -25,14 +29,12 @@
   let lastTs = 0;
 
   function init() {
-    // Initialize every slide module once
     SLIDE_META.forEach(m => {
       if (global.VibSlides && global.VibSlides[m.id] && global.VibSlides[m.id].init) {
         global.VibSlides[m.id].init();
       }
     });
 
-    // Build Overview Modal grid
     const ovGrid = document.getElementById('overview-grid');
     if (ovGrid) {
       ovGrid.innerHTML = SLIDE_META.map((m, idx) =>
@@ -44,38 +46,26 @@
       ).join('');
     }
 
-    // Bind jump triggers (hero cards + overview grid)
     document.addEventListener('click', (e) => {
       const target = e.target.closest('[data-jump]');
       if (target) {
         const idx = parseInt(target.getAttribute('data-jump'), 10);
-        if (!Number.isNaN(idx)) {
-          goTo(idx);
-          closeOverview();
-        }
+        if (!Number.isNaN(idx)) { goTo(idx); closeOverview(); }
       }
     });
 
-    // Navigation buttons
-    const btnPrev = document.getElementById('btn-prev');
-    const btnNext = document.getElementById('btn-next');
-    const btnPlay = document.getElementById('btn-play');
-    const btnTheme = document.getElementById('btn-theme');
-    const btnGrid = document.getElementById('btn-grid');
-    const btnFull = document.getElementById('btn-full');
-    const btnCloseOv = document.getElementById('btn-close-overview');
+    const bindClick = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+    bindClick('btn-prev', () => goTo(currentIndex - 1));
+    bindClick('btn-next', () => goTo(currentIndex + 1));
+    bindClick('btn-play', togglePlay);
+    bindClick('btn-theme', toggleTheme);
+    bindClick('btn-grid', openOverview);
+    bindClick('btn-close-overview', closeOverview);
+    bindClick('btn-full', toggleFullscreen);
+
     const modal = document.getElementById('overview-modal');
-
-    if (btnPrev) btnPrev.addEventListener('click', () => goTo(currentIndex - 1));
-    if (btnNext) btnNext.addEventListener('click', () => goTo(currentIndex + 1));
-    if (btnPlay) btnPlay.addEventListener('click', togglePlay);
-    if (btnTheme) btnTheme.addEventListener('click', toggleTheme);
-    if (btnGrid) btnGrid.addEventListener('click', openOverview);
-    if (btnCloseOv) btnCloseOv.addEventListener('click', closeOverview);
     if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeOverview(); });
-    if (btnFull) btnFull.addEventListener('click', toggleFullscreen);
 
-    // Keyboard shortcuts for smooth presentation control
     document.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goTo(currentIndex + 1); }
@@ -87,7 +77,6 @@
       else if (e.key === 't' || e.key === 'T') { e.preventDefault(); toggleTheme(); }
     });
 
-    // Hash deep-linking (#1 .. #12)
     const hashNum = parseInt((location.hash || '').replace('#', ''), 10);
     if (!Number.isNaN(hashNum) && hashNum >= 1 && hashNum <= SLIDE_META.length) {
       currentIndex = hashNum - 1;
@@ -99,8 +88,7 @@
 
   function goTo(idx) {
     currentIndex = Math.max(0, Math.min(SLIDE_META.length - 1, idx));
-    const slides = document.querySelectorAll('.slide');
-    slides.forEach((el, i) => el.classList.toggle('active', i === currentIndex));
+    document.querySelectorAll('.slide').forEach((el, i) => el.classList.toggle('active', i === currentIndex));
 
     const counter = document.getElementById('slide-counter');
     if (counter) counter.textContent = (currentIndex + 1) + ' / ' + SLIDE_META.length;
@@ -114,10 +102,7 @@
     if (btnNext) btnNext.disabled = currentIndex === SLIDE_META.length - 1;
 
     document.querySelectorAll('.ov-item').forEach((el, i) => el.classList.toggle('current', i === currentIndex));
-
     try { history.replaceState(null, '', '#' + (currentIndex + 1)); } catch (_) {}
-
-    // Trigger immediate render so slide appears crisp with zero blank frame
     renderCurrent();
   }
 
@@ -136,25 +121,13 @@
     renderCurrent();
   }
 
-  function openOverview() {
-    const modal = document.getElementById('overview-modal');
-    if (modal) modal.classList.add('open');
-  }
-  function closeOverview() {
-    const modal = document.getElementById('overview-modal');
-    if (modal) modal.classList.remove('open');
-  }
-  function toggleOverview() {
-    const modal = document.getElementById('overview-modal');
-    if (modal) modal.classList.toggle('open');
-  }
+  function openOverview() { const m = document.getElementById('overview-modal'); if (m) m.classList.add('open'); }
+  function closeOverview() { const m = document.getElementById('overview-modal'); if (m) m.classList.remove('open'); }
+  function toggleOverview() { const m = document.getElementById('overview-modal'); if (m) m.classList.toggle('open'); }
 
   function toggleFullscreen() {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
-    } else {
-      document.exitFullscreen && document.exitFullscreen();
-    }
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+    else document.exitFullscreen && document.exitFullscreen();
   }
 
   function renderCurrent() {
@@ -168,9 +141,7 @@
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
-    if (playing) {
-      simTime += dt;
-    }
+    if (playing) simTime += dt;
     renderCurrent();
     requestAnimationFrame(loop);
   }
