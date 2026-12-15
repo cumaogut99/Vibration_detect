@@ -57,16 +57,16 @@
     const pmrem = new THREE.PMREMGenerator(rend);
     pmrem.compileEquirectangularShader();
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(0x0c1424);
+    envScene.background = new THREE.Color(0x1d2024);
 
     // Overhead softbox strips + warm/cool studio light cards for realistic CAD metal highlights
     const panels = [
       { pos: [0, 14, 2],   rot: [Math.PI / 2, 0, 0],  size: [20, 8],  col: 0xffffff },
-      { pos: [0, 14, -7],  rot: [Math.PI / 2, 0, 0],  size: [18, 4],  col: 0xe0f2fe },
-      { pos: [14, 5, 6],   rot: [0, -Math.PI / 2, 0], size: [14, 10], col: 0xbae6fd },
-      { pos: [-14, 4, 5],  rot: [0, Math.PI / 2, 0],  size: [14, 10], col: 0xfef08a },
-      { pos: [0, 2, -14],  rot: [0, 0, 0],            size: [18, 7],  col: 0x38bdf8 },
-      { pos: [0, -10, 0],  rot: [-Math.PI / 2, 0, 0], size: [26, 26], col: 0x1e293b }
+      { pos: [0, 14, -7],  rot: [Math.PI / 2, 0, 0],  size: [18, 4],  col: 0xf2f2f2 },
+      { pos: [14, 5, 6],   rot: [0, -Math.PI / 2, 0], size: [14, 10], col: 0xd8dde3 },
+      { pos: [-14, 4, 5],  rot: [0, Math.PI / 2, 0],  size: [14, 10], col: 0xf0e6d2 },
+      { pos: [0, 2, -14],  rot: [0, 0, 0],            size: [18, 7],  col: 0x8a939e },
+      { pos: [0, -10, 0],  rot: [-Math.PI / 2, 0, 0], size: [26, 26], col: 0x2a2d32 }
     ];
     for (const p of panels) {
       const m = new THREE.Mesh(
@@ -169,7 +169,7 @@
     camera.position.set(camPos[0], camPos[1], camPos[2]);
     camera.lookAt(target[0], target[1], target[2]);
 
-    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.62);
+    const hemi = new THREE.HemisphereLight(0xeef1f4, 0x2a2d32, 0.62);
     scene.add(hemi);
 
     const key = new THREE.DirectionalLight(0xffffff, 1.65);
@@ -183,20 +183,20 @@
     sc.left = -7; sc.right = 7; sc.top = 7; sc.bottom = -7; sc.near = 1; sc.far = 40;
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0x38bdf8, 0.95);
+    const rim = new THREE.DirectionalLight(0xc9d3de, 0.75);
     rim.position.set(-9, 6, -8);
     scene.add(rim);
 
-    const warmFill = new THREE.DirectionalLight(0xfde68a, 0.48);
+    const warmFill = new THREE.DirectionalLight(0xf3e3c6, 0.42);
     warmFill.position.set(5, -5, 6);
     scene.add(warmFill);
 
     if (opts.grid !== false) {
       const gridY = typeof opts.gridY === 'number' ? opts.gridY : -2.4;
-      const grid = new THREE.GridHelper(20, 28, 0x38bdf8, 0x1e293b);
+      const grid = new THREE.GridHelper(20, 28, 0x6b7280, 0x3a3f46);
       grid.position.y = gridY;
       grid.material.transparent = true;
-      grid.material.opacity = 0.24;
+      grid.material.opacity = 0.35;
       scene.add(grid);
       // Soft contact-shadow catcher on the studio floor
       const catcher = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.32 }));
@@ -255,14 +255,14 @@
       });
     }
 
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    view.scene.background = new THREE.Color(isLight ? 0xeaf0f7 : 0x09101f);
+    view.scene.background = new THREE.Color(0x2b2f35);
 
-    const rect = host.getBoundingClientRect();
-    const w = Math.max(120, Math.floor(rect.width));
-    const h = Math.max(90, Math.floor(rect.height));
+    const w = Math.max(120, Math.floor(host.clientWidth));
+    const h = Math.max(90, Math.floor(host.clientHeight));
+    const pr = Math.min(window.devicePixelRatio || 1, 2) * Math.max(0.5, global.VibStageScale || 1);
+    if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) renderer.setPixelRatio(pr);
     const curSize = renderer.getSize(new THREE.Vector2());
-    if (curSize.x !== w || curSize.y !== h) {
+    if (curSize.x !== w || curSize.y !== h || view.camera.aspect !== w / h) {
       renderer.setSize(w, h, false);
       view.camera.aspect = w / h;
       view.camera.updateProjectionMatrix();

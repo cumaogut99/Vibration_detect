@@ -531,17 +531,16 @@
     crankZ.add(cs);
     root.add(crankWrap);
 
+    /* --- water-cooled block and head --- */
+    const top = mech.waterCooledTop({ xs: cylXs, R, yDeck: crankY + deckRel, yTop: yRoof, headH: 0.52, cut, xa, xb, halfDepth: R + 0.24, mat: o.blockMat });
+    root.add(top);
+    const W2 = top.userData.W2;
+
     /* --- cylinders --- */
     const cyl = [];
     const springs = [];
     cylXs.forEach((cx, i) => {
-      const barrel = mech.finnedBarrel({ rBore: R, wall: 0.045, rFin: Math.min(R + 0.19, sp / 2 - 0.035), y0: crankY + deckRel, y1: yRoof, spigot: 0.10, cut, finPitch: 0.085 });
-      barrel.position.x = cx;
-      root.add(barrel);
       const headH = 0.52;
-      const head = mech.finnedHead({ rBore: R, rOuter: R + 0.10, rFin: Math.min(R + 0.19, sp / 2 - 0.035), y0: yRoof, h: headH, cut });
-      head.position.x = cx;
-      root.add(head);
 
       // pistons & rods
       const piston = mech.piston(R * 0.985, Hp);
@@ -591,8 +590,8 @@
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 14), mm.blackPaint);
       cap.position.y = 0.25;
       plug.add(ins, hex, cap);
-      plug.position.set(cx, yRoof + 0.17, -(R + 0.08));
-      plug.rotation.x = -1.15;
+      plug.position.set(cx, yRoof + 0.30, -(W2 - 0.02));
+      plug.rotation.x = -1.25;
       root.add(plug);
       const spark = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), new THREE.MeshBasicMaterial({ color: 0xbfe7ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
       spark.position.set(cx, yRoof + 0.05, -R * 0.55);
@@ -600,10 +599,10 @@
 
       // exhaust stub (rear)
       const exCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(cx + 0.17, yRoof + 0.22, -(R + 0.06)),
-        new THREE.Vector3(cx + 0.20, yRoof + 0.18, -(R + 0.32)),
-        new THREE.Vector3(cx + 0.22, yRoof - 0.20, -(R + 0.52)),
-        new THREE.Vector3(cx + 0.22, crankY + deckRel - 0.25, -(R + 0.55))
+        new THREE.Vector3(cx + 0.17, yRoof + 0.16, -(W2 - 0.05)),
+        new THREE.Vector3(cx + 0.20, yRoof + 0.12, -(W2 + 0.22)),
+        new THREE.Vector3(cx + 0.22, yRoof - 0.25, -(W2 + 0.40)),
+        new THREE.Vector3(cx + 0.22, crankY + deckRel - 0.35, -(W2 + 0.42))
       ]);
       root.add(new THREE.Mesh(new THREE.TubeGeometry(exCurve, 24, 0.055, 12, false), mm.heatSteel));
 
@@ -631,7 +630,7 @@
     unbal.visible = false;
     crankSpin.add(unbal);
 
-    const dims = { crankY, rc, L, R, Hp, yRoof, deckRel, W, vb, xa, xb, cylXs, sp, rMain };
+    const dims = { crankY, rc, L, R, Hp, yRoof, deckRel, W, vb, xa, xb, cylXs, sp, rMain, W2, headTop: yRoof + 0.52, coverTop: yRoof + 0.92 };
 
     function update(theta, st) {
       st = st || {};
@@ -697,6 +696,142 @@
     }
 
     return { root, cyl, crankWrap, crankSpin, update, dims, fireAt, phases, unbal };
+  };
+
+
+  /* ------------------------------------------------------------------ */
+  /*  Water-cooled cylinder block + head (cylinders along X, bores on Y) */
+  /*  Cut mode keeps the half z <= 0 and shows liners and coolant.       */
+  /* ------------------------------------------------------------------ */
+  let waterMat = null;
+  mech.waterMat = function () {
+    if (!waterMat) waterMat = new THREE.MeshStandardMaterial({ color: 0x1f63b0, roughness: 0.18, metalness: 0.0, side: THREE.DoubleSide });
+    return waterMat;
+  };
+  mech.waterCooledTop = function (o) {
+    const mm = M();
+    const xs = o.xs, R = o.R, yDeck = o.yDeck, yTop = o.yTop, headH = o.headH || 0.52;
+    const cut = o.cut !== false;
+    const W2 = o.halfDepth || R + 0.24;
+    const xa = o.xa, xb = o.xb;
+    const sp = xs.length > 1 ? xs[1] - xs[0] : 4 * R;
+    const rL = R + 0.035;                                   // wet liner outer radius
+    const rJ = Math.min(R + 0.15, sp / 2 - 0.05);           // water-jacket outer radius
+    const spig = o.spigot !== undefined ? o.spigot : 0.10;
+    const blockMat = o.mat || mm.castAlu;
+    const water = mech.waterMat();
+    const g = new THREE.Group();
+    const H = yTop - yDeck;
+    const lathe = (pts, mat, cap) => mech.lathe(pts.map(q => V2(q[0], q[1])), {
+      mat, capMat: cut ? cap : null, phiStart: cut ? Math.PI / 2 : 0, phiLen: cut ? Math.PI : TAU, segs: 64, smooth: 0
+    });
+
+    if (cut) {
+      // block half with semicircular bores open toward the cut plane
+      const sh = new THREE.Shape();
+      sh.moveTo(xa, 0);
+      xs.forEach(cx => {
+        sh.lineTo(cx - rJ, 0);
+        for (let i = 1; i <= 24; i++) { const a = Math.PI + (i / 24) * Math.PI; sh.lineTo(cx + rJ * Math.cos(a), rJ * Math.sin(a)); }
+      });
+      sh.lineTo(xb, 0); sh.lineTo(xb, -W2); sh.lineTo(xa, -W2); sh.lineTo(xa, 0);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: H, bevelEnabled: false, curveSegments: 12 });
+      geo.rotateX(Math.PI / 2);          // (x, v, e) -> (x, -e, v)
+      geo.translate(0, yTop, 0);
+      g.add(new THREE.Mesh(geo, blockMat));
+      // section faces on the cut plane between the bores
+      const edges = [xa];
+      xs.forEach(cx => { edges.push(cx - rJ, cx + rJ); });
+      edges.push(xb);
+      for (let i = 0; i < edges.length; i += 2) {
+        const w = edges[i + 1] - edges[i];
+        if (w < 1e-3) continue;
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, H), mm.section);
+        pl.position.set((edges[i] + edges[i + 1]) / 2, (yDeck + yTop) / 2, 0.003);
+        g.add(pl);
+      }
+    } else {
+      const blk = new THREE.Mesh(new THREE.BoxGeometry(xb - xa, H, 2 * W2), blockMat);
+      blk.position.set((xa + xb) / 2, (yDeck + yTop) / 2, 0);
+      g.add(blk);
+      // core plugs on the side
+      xs.forEach(cx => {
+        const cp = mech.cylZ(0.07, 0.02, mm.steel, 20);
+        cp.position.set(cx, yDeck + H * 0.45, W2 + 0.005);
+        g.add(cp);
+      });
+    }
+
+    xs.forEach(cx => {
+      // wet liner, coolant jacket and the jacket's closed ends
+      const liner = lathe([[R, yDeck - spig], [rL, yDeck - spig], [rL, yTop], [R, yTop]], mm.liner, mm.darkSteel);
+      const jacket = lathe([[rL, yDeck + 0.10], [rJ, yDeck + 0.10], [rJ, yTop - 0.06], [rL, yTop - 0.06]], water, water);
+      const lo = lathe([[rL, yDeck], [rJ, yDeck], [rJ, yDeck + 0.10], [rL, yDeck + 0.10]], blockMat, mm.section);
+      const hi = lathe([[rL, yTop - 0.06], [rJ, yTop - 0.06], [rJ, yTop], [rL, yTop]], blockMat, mm.section);
+      [liner, jacket, lo, hi].forEach(m => { m.position.x = cx; g.add(m); });
+    });
+
+    // cylinder head with pent-roof chambers (profile in x–y, extruded behind the cut plane)
+    const hp = [[xa, yTop]];
+    xs.forEach(cx => {
+      hp.push([cx - R, yTop], [cx - R * 0.9, yTop + 0.02], [cx - R * 0.5, yTop + 0.055], [cx, yTop + 0.07],
+        [cx + R * 0.5, yTop + 0.055], [cx + R * 0.9, yTop + 0.02], [cx + R, yTop]);
+    });
+    hp.push([xb, yTop], [xb, yTop + headH], [xa, yTop + headH]);
+    const hShape = new THREE.Shape(hp.map(q => V2(q[0], q[1])));
+    const depth = cut ? W2 : 2 * W2;
+    const hGeo = new THREE.ExtrudeGeometry(hShape, { depth, bevelEnabled: false });
+    hGeo.translate(0, 0, -W2);
+    g.add(new THREE.Mesh(hGeo, blockMat));
+    if (cut) {
+      const cap = new THREE.Mesh(new THREE.ShapeGeometry(hShape), mm.section);
+      cap.position.z = 0.003;
+      g.add(cap);
+      // coolant passages in the head section
+      const passage = (x0, y0, w, h) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), water);
+        m.position.set(x0, y0, 0.006);
+        g.add(m);
+      };
+      xs.forEach(cx => {
+        passage(cx - R * 0.78, yTop + 0.24, 0.10, 0.18);
+        passage(cx + R * 0.78, yTop + 0.24, 0.10, 0.18);
+      });
+      passage((xa + xb) / 2, yTop + headH - 0.11, xb - xa - 0.16, 0.06);
+      // transfer holes block → head
+      xs.forEach(cx => { passage(cx - (rL + rJ) / 2, yTop + 0.02, (rJ - rL) * 0.7, 0.05); passage(cx + (rL + rJ) / 2, yTop + 0.02, (rJ - rL) * 0.7, 0.05); });
+    }
+
+    // rocker cover
+    const cH = o.coverH || 0.40, ct = 0.035, c0 = yTop + headH;
+    if (cut) {
+      const cp = [[0, c0], [W2 - 0.04, c0], [W2 - 0.04, c0 + cH - 0.08], [W2 - 0.12, c0 + cH], [0, c0 + cH], [0, c0 + cH - ct],
+        [W2 - 0.14, c0 + cH - ct], [W2 - 0.04 - ct, c0 + cH - 0.09], [W2 - 0.04 - ct, c0], [0, c0]];
+      g.add(mech.extrudeX(cp.slice(0, -1), xa + 0.04, xb - 0.04, mm.castDark));
+    } else {
+      const cv = new THREE.Mesh(new THREE.BoxGeometry(xb - xa - 0.08, cH, 2 * (W2 - 0.04)), mm.castDark);
+      cv.position.set((xa + xb) / 2, c0 + cH / 2, 0);
+      g.add(cv);
+    }
+    // coolant outlet pipe along the back of the head with hose to the front
+    const pipeZ = -(W2 + 0.09);
+    const pipe = mech.cylX(0.06, xb - xa - 0.2, mm.steel, 20);
+    pipe.position.set((xa + xb) / 2, yTop + headH * 0.55, pipeZ);
+    g.add(pipe);
+    xs.forEach(cx => {
+      const st = mech.cylZ(0.04, 0.12, mm.steel, 14);
+      st.position.set(cx, yTop + headH * 0.55, -(W2 + 0.04));
+      g.add(st);
+    });
+    const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+      new THREE.Vector3(xb - 0.1, yTop + headH * 0.55, pipeZ),
+      new THREE.Vector3(xb + 0.18, yTop + headH * 0.5, pipeZ + 0.05),
+      new THREE.Vector3(xb + 0.26, yTop + 0.1, pipeZ + 0.2),
+      new THREE.Vector3(xb + 0.22, yDeck + 0.15, -0.35)
+    ]), 30, 0.055, 12, false), mm.blackPaint);
+    g.add(hose);
+    g.userData = { W2, rJ, rL };
+    return g;
   };
 
   /* ------------------------------------------------------------------ */
@@ -786,6 +921,90 @@
   };
   /** Rotation offset so gear 2 (at +X of gear 1) meshes with gear 1 at angle 0 */
   mech.meshPhase = function (z2) { return Math.PI - Math.PI / z2; };
+
+
+  /* ------------------------------------------------------------------ */
+  /*  Three spur-gear reduction: crank gear → idler → propeller gear     */
+  /*  Local frame: gear axes = Z, crank gear at origin, prop gear at     */
+  /*  (0, d); the idler sits beside the line (dog-leg layout).           */
+  /* ------------------------------------------------------------------ */
+  mech.gearTrain3 = function (o) {
+    o = o || {};
+    const mm = M();
+    const z = o.z || [29, 31, 49];
+    const m = o.m || 0.04, w = o.width || 0.3;
+    const a12 = (m * (z[0] + z[1])) / 2, a23 = (m * (z[1] + z[2])) / 2;
+    const d = o.d || 0.82 * (a12 + a23);
+    const h = (a12 * a12 - a23 * a23 + d * d) / (2 * d);
+    const e = Math.sqrt(Math.max(0, a12 * a12 - h * h)) * (o.side || 1);
+    const C = [new THREE.Vector2(0, 0), new THREE.Vector2(e, h), new THREE.Vector2(0, d)];
+    const br = o.broken || {};
+    const mats = o.mats || [mm.gearPinion, mm.steel, mm.gearBull];
+    const gears = z.map((zz, i) => {
+      const g = mech.gear(zz, m, w, { material: mats[i], holes: i === 1 ? 0 : (i === 0 ? 5 : 6), boreR: o.boreR ? o.boreR[i] : [0.1, 0.08, 0.14][i], brokenIndex: br[i] !== undefined ? br[i] : -1 });
+      g.position.set(C[i].x, C[i].y, 0);
+      return g;
+    });
+    const g = new THREE.Group();
+    gears.forEach(x => g.add(x));
+    // tooth phasing: a tooth of A facing B meets a gap of B facing A
+    const pitch = zz => TAU / zz;
+    const dir = (A, B) => Math.atan2(B.y - A.y, B.x - A.x);
+    const frac = v => v - Math.floor(v);
+    const ph0 = [0, 0, 0];
+    const pA = frac((dir(C[0], C[1]) - ph0[0]) / pitch(z[0]));
+    ph0[1] = dir(C[1], C[0]) - (pA + 0.5) * pitch(z[1]);
+    const pB = frac((dir(C[1], C[2]) - ph0[1]) / pitch(z[1]));
+    ph0[2] = dir(C[2], C[1]) - (pB + 0.5) * pitch(z[2]);
+    const ratio = z[2] / z[0];
+    /** theta = crank angle; lag = optional backlash angles [idler, prop]; returns prop angle */
+    function update(theta, lag) {
+      lag = lag || [0, 0];
+      gears[0].rotation.z = ph0[0] + theta;
+      gears[1].rotation.z = ph0[1] - (theta * z[0]) / z[1] + lag[0];
+      gears[2].rotation.z = ph0[2] + (theta * z[0]) / z[2] + lag[1];
+      return (theta * z[0]) / z[2];
+    }
+    // housing outline = convex hull of the three tip circles + clearance
+    function hull(clear) {
+      const pts = [];
+      gears.forEach((gg, i) => { const r = gg.userData.ra + clear; for (let k = 0; k < 48; k++) { const a = (k / 48) * TAU; pts.push([C[i].x + r * Math.cos(a), C[i].y + r * Math.sin(a)]); } });
+      pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+      const cross = (O, A, B) => (A[0] - O[0]) * (B[1] - O[1]) - (A[1] - O[1]) * (B[0] - O[0]);
+      const lo = [], up = [];
+      for (const p of pts) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+      return lo.slice(0, -1).concat(up.slice(0, -1));
+    }
+    const hw = w / 2 + 0.14;
+    if (o.housing === 'closed') {
+      const sh = new THREE.Shape(hull(0.12).map(q => V2(q[0], q[1])));
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 2 * hw, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 });
+      geo.translate(0, 0, -hw);
+      g.add(new THREE.Mesh(geo, o.housingMat || mm.castAlu));
+      // bearing bosses on both faces
+      C.forEach((c, i) => {
+        for (const sz of [-1, 1]) {
+          const b = mech.cylZ([0.2, 0.15, 0.26][i] * (m / 0.04), 0.08, o.housingMat || mm.castAlu, 32);
+          b.position.set(c.x, c.y, sz * (hw + 0.06));
+          g.add(b);
+        }
+      });
+    } else if (o.housing === 'rear') {
+      const sh = new THREE.Shape(hull(0.14).map(q => V2(q[0], q[1])));
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 });
+      geo.translate(0, 0, -hw - 0.35);
+      g.add(new THREE.Mesh(geo, o.housingMat || mm.castDark));
+      C.forEach((c, i) => {
+        const rr = [0.22, 0.16, 0.3][i] * (m / 0.05);
+        const boss = mech.cylZ(rr, 0.28, mm.castAlu, 40); boss.position.set(c.x, c.y, -hw - 0.18);
+        const race = mech.cylZ(rr * 0.72, 0.30, mm.steel, 40); race.position.set(c.x, c.y, -hw - 0.18);
+        const shaft = mech.cylZ([0.1, 0.08, 0.14][i] * (m / 0.05) * 1.05, w + 0.7, i === 1 ? mm.journal : mm.steel, 32); shaft.position.set(c.x, c.y, -0.1);
+        g.add(boss, race, shaft);
+      });
+    }
+    return { group: g, gears, centers: C, update, ratio, d, a12, a23, hw, z };
+  };
 
   /* ------------------------------------------------------------------ */
   /*  Deep-groove ball bearing (axis = Z) with true rolling kinematics   */

@@ -225,5 +225,46 @@
     return (rand() + rand() + rand() + rand() - 2.0) * 0.866;
   };
 
+  /* ---- Streaming helpers: signals as functions of an absolute sample index ---- */
+  function hash32(k, seed) {
+    let h = (k | 0) ^ Math.imul(seed | 0, 0x9E3779B1);
+    h = Math.imul(h ^ (h >>> 16), 0x85EBCA6B);
+    h = Math.imul(h ^ (h >>> 13), 0xC2B2AE35);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  }
+  /** Uniform [0,1) noise tied to sample index k (same k → same value) */
+  VibDSP.uniformAt = function (k, seed) { return hash32(k, seed || 1); };
+  /** Approx. unit Gaussian noise tied to sample index k */
+  VibDSP.noiseAt = function (k, seed) {
+    seed = seed || 1;
+    return (hash32(k, seed) + hash32(k, seed + 7919) + hash32(k, seed + 104729) + hash32(k, seed + 1299709) - 2.0) * 1.732;
+  };
+
+  /**
+   * Sweep display for a live time record.
+   * gen(k) returns the sample at absolute index k. The display window holds L samples;
+   * a write cursor moves left→right, taking sweepSec seconds of presentation time
+   * per window, so data visibly flows to the right like a scope/monitor sweep.
+   * Returns {disp, sweep (0..1), k} where k is the newest absolute index.
+   */
+  VibDSP.sweep = function (gen, L, t, sweepSec) {
+    // offset by a whole number of windows so every index (and every FFT record) is ≥ 0
+    const off = L * Math.ceil(65536 / L);
+    const K = off + Math.floor((t * L) / (sweepSec || 3));
+    const c = K % L;
+    const base = K - c;
+    const disp = new Float64Array(L);
+    for (let i = 0; i < L; i++) disp[i] = gen(i <= c ? base + i : base - L + i);
+    return { disp, sweep: c / (L - 1), k: K };
+  };
+  /** Contiguous record of N samples ending at absolute index K (for FFT) */
+  VibDSP.record = function (gen, N, K) {
+    const out = new Float64Array(N);
+    const k0 = K - N + 1;
+    for (let i = 0; i < N; i++) out[i] = gen(k0 + i);
+    return out;
+  };
+
   global.VibDSP = VibDSP;
 })(window);

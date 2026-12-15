@@ -1,172 +1,85 @@
 <!DOCTYPE html>
-<html lang="tr" data-theme="dark">
+<html lang="tr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pistonlu Motorlar Ekibi — Titreşimle Arıza Tespiti Eğitimi (3B)</title>
+  <title>Pistonlu Uçak Motorlarında Titreşimle Arıza Tespiti — Eğitim</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-<div class="app-shell">
+<div class="viewport">
+  <main class="deck" id="deck">
 
-  <!-- ==================== TOP BAR ==================== -->
-  <header class="topbar">
-    <div class="brand-group">
-      <div class="brand-mark">FFT</div>
-      <div>
-        <div class="brand-title">Titreşimle Arıza Tespiti Eğitimi</div>
-        <div class="brand-sub">Pistonlu Motor · Redüksiyon Dişli Kutusu (PSRU) · Pervane</div>
-      </div>
-    </div>
-
-    <div class="nav-center">
-      <button type="button" id="btn-prev" class="btn" title="Önceki Slayt (←)">← Önceki</button>
-      <span id="slide-counter" class="slide-counter">1 / 16</span>
-      <button type="button" id="btn-next" class="btn primary" title="Sonraki Slayt (→)">Sonraki →</button>
-    </div>
-
-    <div class="toolbar-actions">
-      <button type="button" id="btn-play" class="btn" title="Animasyonu Oynat/Duraklat (Boşluk)">⏸ Duraklat</button>
-      <button type="button" id="btn-grid" class="btn" title="Tüm Slaytlar (G)">⊞ 16 Slayt</button>
-      <button type="button" id="btn-theme" class="btn" title="Koyu / Açık Projektör Teması (T)">☀ Projektör</button>
-      <button type="button" id="btn-full" class="btn btn-icon" title="Tam Ekran Sunum (F)">⛶</button>
-    </div>
-
-    <div class="progress-track">
-      <div id="progress-fill" class="progress-fill" style="width: 6.25%;"></div>
-    </div>
-  </header>
-
-  <!-- ==================== DECK STAGE (16 SPACIOUS SLIDES) ==================== -->
-  <main class="deck-stage">
-
-    <!-- ==================== SLIDE 1: HERO 3D POWERTRAIN ==================== -->
-    <section class="slide active" id="slide-1">
-      <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 01 · PİSTONLU MOTORLAR MÜHENDİSLİK EĞİTİMİ</div>
-          <h1 class="slide-title">Pistonlu Havacılık Motorlarında Titreşimle Arıza Tespiti</h1>
-        </div>
-        <p class="slide-lead">
-          Titreşimi bir "hasar nedeni" değil, motor, dişli kutusu ve pervanenin içinden gelen canlı bir <strong>stetoskop sinyali</strong> olarak okumak.
-        </p>
-      </div>
-
-      <div class="slide-body">
-        <div class="canvas-box" style="flex: 1.8;">
-          <div id="three-hero" class="three-host"></div>
-          <div class="hud-overlay">
-            <div class="hud-row">
-              <span class="hud-chip cyan">1. 4-SİLİNDİR MOTOR &amp; TVD DAMPER</span>
-              <span class="hud-chip amber">2. REDÜKSİYON DİŞLİ KUTUSU (PSRU)</span>
-              <span class="hud-chip">3. 3-PALLİ KARBON PERVANE &amp; İTKİ</span>
-            </div>
-            <div class="hud-row">
-              <span class="hud-chip">3B WebGL PBR · %100 Çevrimdışı</span>
-              <span class="hud-chip">Sürükle: 360° döndür · Tekerlek: yakınlaş · Çift tık: sıfırla</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="hero-cards">
-          <button type="button" class="hero-card" data-jump="1">
-            <div class="hc-num">Slayt 02–04 · Temel Kavramlar</div>
-            <h3>Dayanım vs. Teşhis &amp; F-16 9g</h3>
-            <p>Neden her titreşim testi hasar testi değildir? F-16 9g sınırı ile motorun 80g okuması neden farklıdır?</p>
-          </button>
-          <button type="button" class="hero-card" data-jump="5">
-            <div class="hc-num">Slayt 06–08 · Pistonlu Motor</div>
-            <h3>Yanma &amp; Mekanik Arızalar</h3>
-            <p>0.5X tekleme, 6–12 kHz vuruntu (knock), piston slap, kaymalı yatak, oil whirl, supap, TVD ve takoz.</p>
-          </button>
-          <button type="button" class="hero-card" data-jump="8">
-            <div class="hc-num">Slayt 09–10 · Dişli &amp; Rulman</div>
-            <h3>PSRU Dişli Kutusu &amp; Zarf</h3>
-            <p>GMF, kırık diş yan bantları, gear hammer; BPFO/BPFI/BSF/FTF ve Hilbert zarf demodülasyonu.</p>
-          </button>
-          <button type="button" class="hero-card" data-jump="10">
-            <div class="hc-num">Slayt 11–16 · Pervane &amp; Saha</div>
-            <h3>Pervane, Matris &amp; Vakalar</h3>
-            <p>Kütle balansı vs. hatve hatası, yardımcı ekipmanlar, 29 arızalık matris, 3B sensör haritası ve 4 vaka.</p>
-          </button>
+    <!-- ==================== 1 · KAPAK ==================== -->
+    <section class="slide cover" id="slide-1">
+      <div class="cover-band"></div>
+      <div class="cover-inner">
+        <div class="cover-kicker">Pistonlu Motorlar Ekibi · Teknik Eğitim</div>
+        <h1 class="cover-title">Pistonlu Uçak Motorlarında Titreşimle Arıza Tespiti</h1>
+        <p class="cover-sub">Su soğutmalı pistonlu motor, üç dişli redüksiyon dişli kutusu ve pervanede arıza imzaları: ölçüm, sinyal işleme ve yorumlama</p>
+        <div class="cover-rule"></div>
+        <div class="cover-meta">
+          Temel kavramlar · Motor, dişli kutusu, rulman ve pervane arızaları · Çatlak tespiti<br>
+          Sensör yerleşimi · Teşhis akışı · Zorluklar ve sınırlar · Vaka çalışmaları
         </div>
       </div>
+      <div class="cover-foot"><span>Aralık 2026</span><span>Sunumda ilerlemek için → / ← tuşlarını kullanın</span></div>
     </section>
 
-    <!-- ==================== SLIDE 2: QUALIFICATION vs DIAGNOSTICS (CONCEPT) ==================== -->
+    <!-- ==================== 2 · KAVRAM AYRIMI ==================== -->
     <section class="slide" id="slide-2">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 02 · KRİTİK KAVRAM AYRIMI</div>
-          <h1 class="slide-title">Titreşim Hasarı Testi ≠ Titreşimle Arıza Tespiti</h1>
-        </div>
-        <p class="slide-lead">
-          Teknik ekibin en sık karıştırdığı nokta: Her titreşim ölçümü <em>"titreşim parçayı kırar mı?"</em> sorusu için yapılmaz!
-        </p>
+        <div class="slide-eyebrow">Temel kavramlar</div>
+        <h1 class="slide-title">Titreşim dayanım testi ile titreşimle arıza tespiti aynı şey değildir</h1>
+        <p class="slide-lead">Aynı sensör ve aynı birimler kullanılsa da iki çalışma farklı sorulara cevap arar.</p>
       </div>
-
       <div class="slide-body">
         <div class="grid-2" style="flex: 1;">
-          <div class="card card-red" style="gap: 12px;">
-            <h4 class="card-title text-red">A) Titreşimin Vereceği Zarar / Dayanım &amp; Kalifikasyon</h4>
-            <div class="verdict-box verdict-red">
-              TİTREŞİM = SEBEP (DÜŞMAN) — "Bu titreşim yapıya, brakete veya aviyoniğe zarar verir mi?"
-            </div>
+          <div class="card card-amber" style="gap: 10px;">
+            <h4 class="card-title">A) Dayanım ve kalifikasyon</h4>
+            <div class="verdict-box verdict-amber">Titreşim bir <strong>yük</strong>tür. Soru: “Bu titreşim parçaya zarar verir mi?”</div>
             <ul class="compare-list">
-              <li><strong>Bakılan Büyüklük:</strong> Toplam titreşim enerjisi (Overall RMS, gRMS, PSD eğrisi, yorulma S-N ömrü).</li>
-              <li><strong>Standartlar:</strong> RTCA DO-160, MIL-STD-810, ISO 10816 / 20816 genel şiddet limitleri.</li>
-              <li><strong>Tipik Sorular:</strong> "Egzoz braketi rezonansta çatlar mı? Motor takozu gövdeyi yeterince yalıtıyor mu?"</li>
-              <li><strong>Mühendislik Aksiyonu:</strong> Parçayı rijitleştirmek, doğal frekansı kaydırmak, takoz/sönümleyici tasarlamak.</li>
+              <li><strong>Bakılan büyüklük:</strong> toplam titreşim enerjisi (genel RMS, gRMS, PSD), yorulma ömrü.</li>
+              <li><strong>Referanslar:</strong> RTCA DO-160, MIL-STD-810, ISO 10816 / 20816 genel şiddet sınırları.</li>
+              <li><strong>Tipik soru:</strong> Egzoz braketi rezonansta çatlar mı? Motor takozu yeterli yalıtım sağlıyor mu?</li>
+              <li><strong>Aksiyon:</strong> parçayı rijitleştirmek, doğal frekansı kaydırmak, takoz veya sönümleyici tasarlamak.</li>
             </ul>
           </div>
-
-          <div class="card card-cyan" style="gap: 12px;">
-            <h4 class="card-title text-cyan">B) X Nedenli Arızanın Titreşimle Tespiti (Bu Eğitimin Konusu!)</h4>
-            <div class="verdict-box verdict-green">
-              TİTREŞİM = SONUÇ (STETOSKOP) — "İçeride görünmeyen bir arıza başlamış mı?"
-            </div>
+          <div class="card card-cyan" style="gap: 10px;">
+            <h4 class="card-title">B) Titreşimle arıza tespiti (bu eğitimin konusu)</h4>
+            <div class="verdict-box verdict-green">Titreşim bir <strong>belirti</strong>dir. Soru: “İçeride başlamış bir arıza var mı, nerede?”</div>
             <ul class="compare-list">
-              <li><strong>Bakılan Büyüklük:</strong> Spektral <strong>İMZA</strong> (0.5X, GMF ± f₁ yan bantları, BPFO zarfı, faz açısı, Kurtosis).</li>
-              <li><strong>Kritik Gerçek:</strong> Genel titreşim seviyesi (RMS) tamamen <strong>YEŞİL / LİMİT İÇİ</strong> iken ölümcül bir dişli çatlağı veya rulman çukurcuğu başlamış olabilir!</li>
-              <li><strong>Tipik Sorular:</strong> "3. silindir tekliyor mu? Pinyonda çatlak diş var mı? Pervanede hatve farkı mı var?"</li>
-              <li><strong>Mühendislik Aksiyonu:</strong> Arızalı parçayı kök nedenine inerek uçuş/kırım öncesinde nokta atışı değiştirmek.</li>
+              <li><strong>Bakılan büyüklük:</strong> spektral imza (0.5X, GMF ± yan bantlar, BPFO zarfı, faz, kurtosis).</li>
+              <li><strong>Önemli nokta:</strong> genel RMS sınırların içindeyken bile dişli çatlağı veya rulman hasarı başlamış olabilir.</li>
+              <li><strong>Tipik soru:</strong> 3. silindir tekliyor mu? Krank dişlisinde çatlak diş var mı? Pervanede hatve farkı mı var?</li>
+              <li><strong>Aksiyon:</strong> arızalı parçayı kök nedeniyle birlikte, hasar büyümeden belirlemek.</li>
             </ul>
           </div>
         </div>
-
-        <div class="note-box" style="border-left-color: var(--amber); font-size: 15.5px;">
-          <strong>Özet Altın Kural:</strong> Bir doktor kalp atışını dinlerken "kalp atışı göğüs kafesini kırar mı?" diye bakmaz; içerideki kapakçık arızasını sesten okur. <strong>Titreşimle arıza tespiti de motorun stetoskopudur!</strong> → <em>Sonraki slaytta bunun canlı spektrum kanıtını görün.</em>
-        </div>
+        <div class="note-box">Benzetme: Doktor kalp sesini dinlerken “bu ses göğüs kafesine zarar verir mi?” diye bakmaz; sesten kapakçık arızasını okur. Arıza tespitinde titreşim, motorun stetoskop sinyalidir.</div>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 3: LIVE STETHOSCOPE PROOF ==================== -->
+    <!-- ==================== 3 · GENEL RMS vs ZARF ==================== -->
     <section class="slide" id="slide-3">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 03 · CANLI KANIT (DEPREM vs. STETOSKOP)</div>
-          <h1 class="slide-title">Genel RMS "YEŞİL" İken Gizli Rulman Arızası Nasıl Yakalanır?</h1>
-        </div>
-        <p class="slide-lead">
-          İki senaryo arasında geçiş yapın: Sadece genel titreşim limitine (RMS) bakan bir ekip erken rulman hasarını tamamen kaçırır!
-        </p>
+        <div class="slide-eyebrow">Temel kavramlar</div>
+        <h1 class="slide-title">Genel RMS normal görünürken rulman arızası nasıl yakalanır?</h1>
+        <p class="slide-lead">Yalnızca genel titreşim seviyesine bakmak erken rulman hasarını kaçırır. İki senaryo arasında geçiş yapın.</p>
       </div>
-
       <div class="slide-body">
         <div class="kpi-bar">
           <div class="control-strip">
-            <strong style="font-size:14px; margin-right:6px;">Senaryo Seçin:</strong>
-            <button type="button" class="pill-btn amber active" data-s3-mode="hidden_fault">Senaryo 1: Genel RMS Yeşil AMA Gizli Rulman Arızası!</button>
-            <button type="button" class="pill-btn danger" data-s3-mode="structural">Senaryo 2: Genel RMS Kırmızı (Yapısal Braket Rezonansı)</button>
+            <span class="ctl-label">Senaryo:</span>
+            <button type="button" class="pill-btn amber active" data-s3-mode="hidden_fault">1 · RMS normal, rulmanda erken hasar</button>
+            <button type="button" class="pill-btn danger" data-s3-mode="structural">2 · RMS yüksek, braket rezonansı</button>
           </div>
           <div style="display:flex; align-items:center; gap:12px;">
             <span id="s3-rms" class="kpi-val text-green">2.0 mm/s RMS</span>
             <span id="s3-status" class="kpi-pill pill-green">NORMAL</span>
           </div>
         </div>
-
-        <div id="s3-diag" class="note-box" style="font-size: 15px;"></div>
-
+        <div id="s3-diag" class="note-box"></div>
         <div class="grid-2" style="flex: 1;">
           <div class="canvas-box"><canvas id="cv-s3-fft"></canvas></div>
           <div class="canvas-box"><canvas id="cv-s3-env"></canvas></div>
@@ -174,124 +87,113 @@
       </div>
     </section>
 
-    <!-- ==================== SLIDE 4: 3D F-16 9g vs ENGINE 80g PHYSICS ==================== -->
+    <!-- ==================== 4 · İVME / HIZ / YER DEĞİŞTİRME ==================== -->
     <section class="slide" id="slide-4">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 04 · İVME FİZİĞİ VE YANILGILARIN GİDERİLMESİ</div>
-          <h1 class="slide-title">F-16'da Sınır 9g İken, Motor Bloğu 80g Okuduğunda Neden Kırılmaz?</h1>
-        </div>
-        <p class="slide-lead">
-          Aynı "g" birimi bambaşka iki fiziksel olayı tarif eder: <strong>Sürekli 0 Hz ivme</strong> ile <strong>yüksek frekanslı mikro-salınım</strong>!
-        </p>
+        <div class="slide-eyebrow">Temel kavramlar</div>
+        <h1 class="slide-title">Uçakta 9g sınırken motor bloğunda ölçülen 80g neden kırılmaya yol açmaz?</h1>
+        <p class="slide-lead">Aynı “g” birimi iki farklı olayı anlatır: manevradaki sürekli (≈0 Hz) ivme ve yüksek frekanslı, çok küçük genlikli salınım.</p>
       </div>
-
       <div class="slide-body">
-        <div class="formula-banner">
-          <div class="formula-math">a = (2πf)² · x &nbsp;&nbsp;⇒&nbsp;&nbsp; x = a / (2πf)² &nbsp;&nbsp;|&nbsp;&nbsp; v = a / (2πf)</div>
-          <div class="control-strip">
-            <button type="button" class="pill-btn danger" data-s4p-preset="1,9">9g @ 1 Hz (Yıkıcı!)</button>
-            <button type="button" class="pill-btn amber" data-s4p-preset="50,9">9g @ 50 Hz (Motor 1X)</button>
-            <button type="button" class="pill-btn active" data-s4p-preset="5000,50">50g @ 5 kHz (Dişli/Vuruntu)</button>
-            <button type="button" class="pill-btn" data-s4p-preset="10000,120">120g @ 10 kHz (Rulman Darbesi)</button>
-          </div>
-        </div>
-
-        <div class="canvas-box" style="flex: 1.45;">
-          <div id="three-s4p" class="three-host"></div>
-          <div class="hud-overlay">
-            <div class="hud-row">
-              <span class="hud-chip red">SOL: F-16 SÜREKLİ 9g (~0 Hz · 1.06 MN · Δx = 44.1 m / sn)</span>
-              <span id="s4p-hud-right" class="hud-chip cyan">SAĞ: MOTOR BLOĞU 50g @ 5 kHz → ±0.50 µm</span>
+        <div class="lab-layout" style="grid-template-columns: 1.15fr 1fr;">
+          <div class="col-stack">
+            <div class="canvas-box view3d">
+              <div id="three-s4p" class="three-host"></div>
+              <div class="hud-overlay">
+                <div class="hud-row">
+                  <span class="hud-chip red">Sol: 9g koordineli dönüş, yatış 83.6° (≈0 Hz)</span>
+                  <span id="s4p-hud-right" class="hud-chip cyan">Sağ: motor bloğu</span>
+                </div>
+                <div class="hud-row"><span class="hud-chip">Kırmızı ok: taşıma kuvveti = 9 × ağırlık · Beyaz ok: ağırlık</span><span class="hud-chip hint">Sürükle: döndür</span></div>
+              </div>
             </div>
-            <div class="hud-row">
-              <span class="hud-chip">12 tonluk gövde + kanat kökünde sürekli global eğilme</span>
-              <span class="hud-chip">Sürükle: 3B döndür · Sensör altında mikron ölçeğinde elastik salınım</span>
+            <div class="formula-banner">
+              <div class="formula-math">x = a / (2πf)² &nbsp;&nbsp;·&nbsp;&nbsp; v = a / (2πf)</div>
+              <div class="control-strip">
+                <button type="button" class="pill-btn" data-s4p-preset="1,9">9g · 1 Hz</button>
+                <button type="button" class="pill-btn" data-s4p-preset="50,9">9g · 50 Hz</button>
+                <button type="button" class="pill-btn active" data-s4p-preset="5000,50">50g · 5 kHz</button>
+                <button type="button" class="pill-btn" data-s4p-preset="10000,120">120g · 10 kHz</button>
+              </div>
             </div>
           </div>
-        </div>
-
-        <div class="card" style="flex: 0 0 auto; gap: 12px;">
-          <div class="grid-2" style="align-items: center;">
+          <div class="col-stack">
+            <div class="control-strip">
+              <span class="ctl-label">Frekans değişirken sabit kalan:</span>
+              <button type="button" class="pill-btn active" data-s4p-hold="acc">İvme</button>
+              <button type="button" class="pill-btn" data-s4p-hold="vel">Hız</button>
+              <button type="button" class="pill-btn" data-s4p-hold="disp">Yer değiştirme</button>
+            </div>
             <div class="slider-grid">
               <label class="slider-row">
-                <div class="slider-head"><span>Titreşim Frekansı (f — log)</span><output id="s4p-freq-out">5.00 kHz</output></div>
+                <div class="slider-head"><span>Frekans f (logaritmik)</span><output id="s4p-freq-out">5.00 kHz</output></div>
                 <input type="range" id="s4p-freq" min="0" max="4" step="0.01" value="3.699">
               </label>
               <label class="slider-row">
-                <div class="slider-head"><span>Ölçülen İvme Genliği (a)</span><output id="s4p-acc-out">50 g</output></div>
+                <div class="slider-head"><span id="s4p-acc-label">İvme genliği a</span><output id="s4p-acc-out">50 g</output></div>
                 <input type="range" id="s4p-acc" min="1" max="150" step="1" value="50">
               </label>
             </div>
-
-            <div class="grid-3">
-              <div class="stat-mini">
-                <div class="sm-lbl">Yer Değiştirme (x)</div>
-                <div id="s4p-disp-out" class="sm-val">0.50 µm</div>
-              </div>
-              <div class="stat-mini">
-                <div class="sm-lbl">Titreşim Hızı (v)</div>
-                <div id="s4p-vel-out" class="sm-val">15.6 mm/s</div>
-              </div>
-              <div class="stat-mini">
-                <div class="sm-lbl">Saç Teli (75 µm) Oranı</div>
-                <div id="s4p-hair-out" class="sm-val" style="font-size:16px;">1/150 Saç Teli</div>
-              </div>
+            <div class="grid-3" style="gap: 10px;">
+              <div class="stat-mini"><div class="sm-lbl">Yer değiştirme x</div><div id="s4p-disp-out" class="sm-val">0.50 µm</div></div>
+              <div class="stat-mini"><div class="sm-lbl">Hız v</div><div id="s4p-vel-out" class="sm-val">15.6 mm/s</div></div>
+              <div class="stat-mini"><div class="sm-lbl">İvme a</div><div id="s4p-acc2-out" class="sm-val">50 g</div></div>
             </div>
+            <div class="canvas-box" style="min-height: 210px;"><canvas id="cv-s4p-curve"></canvas></div>
+            <div id="s4p-hold-note" class="note-box"></div>
+            <div id="s4p-verdict" class="verdict-box verdict-green"></div>
+            <span id="s4p-hair-out" style="display:none;"></span>
           </div>
-
-          <div id="s4p-verdict" class="verdict-box verdict-green"></div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 5: 3D SIGNAL PROCESSING LAB ==================== -->
+    <!-- ==================== 5 · SİNYAL TEMELLERİ ==================== -->
     <section class="slide" id="slide-5">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 05 · SİNYAL İŞLEME TEMELLERİ (ETKİLEŞİMLİ LABORATUVAR)</div>
-          <h1 class="slide-title">Zaman Sinyali ↔ FFT Spektrumu ↔ Yan Bant &amp; Zarf (Envelope)</h1>
-        </div>
-        <p class="slide-lead">
-          Frekansları elle değiştirin: Karmaşık zaman dalgasının FFT ile nasıl ayrıştığını ve modülasyonun yan bantları nasıl doğurduğunu canlı görün.
-        </p>
+        <div class="slide-eyebrow">Sinyal işleme</div>
+        <h1 class="slide-title">Zaman sinyali, FFT spektrumu, yan bantlar ve zarf</h1>
+        <p class="slide-lead">Yaylı kütle üç ayrı frekansla tahrik ediliyor. Her bileşeni açıp kapatarak zaman sinyalinin spektrumda nasıl ayrıştığını izleyin.</p>
       </div>
-
       <div class="slide-body">
         <div class="lab-layout-wide">
           <div class="col-stack">
-            <div class="canvas-box" style="flex: 1.15;">
+            <div class="canvas-box view3d" style="flex: 1.1;">
               <div id="three-s5s" class="three-host"></div>
               <div class="hud-overlay">
-                <div class="hud-row"><span class="hud-chip cyan">3B Helezon Yaylı Test Kütlesi &amp; IEPE Sensör</span><span class="hud-chip">3B döndür</span></div>
+                <div class="hud-row"><span class="hud-chip">Yaylı test kütlesi ve ivmeölçer · yalnızca dikey eksende hareket</span><span class="hud-chip hint">Sürükle: döndür</span></div>
               </div>
             </div>
-
             <div class="card" style="gap: 10px;">
               <div class="control-strip">
-                <button type="button" class="pill-btn active" data-s5s-preset="basic">3 Sinüs</button>
+                <span class="ctl-label">Hazır ayar:</span>
+                <button type="button" class="pill-btn active" data-s5s-preset="basic">3 sinüs</button>
                 <button type="button" class="pill-btn" data-s5s-preset="harm">Harmonikler</button>
-                <button type="button" class="pill-btn" data-s5s-preset="beat">Vuru (Beat)</button>
-                <button type="button" class="pill-btn amber" data-s5s-preset="am">AM Yan Bant (Dişli)</button>
-                <button type="button" class="pill-btn danger" data-s5s-preset="impulse">Darbe (Zarf)</button>
+                <button type="button" class="pill-btn" data-s5s-preset="beat">Vuru (beat)</button>
+                <button type="button" class="pill-btn" data-s5s-preset="am">Genlik modülasyonu</button>
+                <button type="button" class="pill-btn" data-s5s-preset="impulse">Periyodik darbe</button>
               </div>
-
+              <div class="control-strip">
+                <span class="ctl-label">Tahrik:</span>
+                <button type="button" class="pill-btn active" data-s5s-on="1">f₁ açık</button>
+                <button type="button" class="pill-btn active" data-s5s-on="2">f₂ açık</button>
+                <button type="button" class="pill-btn active" data-s5s-on="3">f₃ açık</button>
+              </div>
               <div class="slider-grid">
                 <label class="slider-row"><div class="slider-head"><span>Frekans f₁</span><output id="s5s-f1-out">50 Hz</output></div><input type="range" id="s5s-f1" min="15" max="400" step="1" value="50"></label>
                 <label class="slider-row"><div class="slider-head"><span>Genlik A₁</span><output id="s5s-a1-out">1.20</output></div><input type="range" id="s5s-a1" min="0" max="2" step="0.05" value="1.2"></label>
                 <label class="slider-row"><div class="slider-head"><span>Frekans f₂</span><output id="s5s-f2-out">100 Hz</output></div><input type="range" id="s5s-f2" min="10" max="400" step="1" value="100"></label>
                 <label class="slider-row"><div class="slider-head"><span>Genlik A₂</span><output id="s5s-a2-out">0.70</output></div><input type="range" id="s5s-a2" min="0" max="2" step="0.05" value="0.7"></label>
                 <label class="slider-row"><div class="slider-head"><span>Frekans f₃</span><output id="s5s-f3-out">180 Hz</output></div><input type="range" id="s5s-f3" min="20" max="750" step="5" value="180"></label>
+                <label class="slider-row"><div class="slider-head"><span>Genlik A₃</span><output id="s5s-a3-out">0.40</output></div><input type="range" id="s5s-a3" min="0" max="2" step="0.05" value="0.4"></label>
                 <label class="slider-row"><div class="slider-head"><span>Gürültü</span><output id="s5s-noise-out">0.15</output></div><input type="range" id="s5s-noise" min="0" max="1" step="0.02" value="0.15"></label>
               </div>
-
-              <div class="control-strip" style="justify-content: space-between;">
-                <label class="chk-inline"><input type="checkbox" id="s5s-db"> FFT dB Ölçek</label>
-                <label class="chk-inline"><input type="checkbox" id="s5s-env"> Zarf (Envelope) Spektrumu</label>
+              <div class="control-strip" style="gap: 22px;">
+                <label class="chk-inline"><input type="checkbox" id="s5s-db"> Spektrum dB ölçekte</label>
+                <label class="chk-inline"><input type="checkbox" id="s5s-env"> Zarf (envelope) spektrumu</label>
               </div>
             </div>
           </div>
-
           <div class="col-stack">
             <div class="canvas-box"><canvas id="cv-s5s-time"></canvas></div>
             <div class="canvas-box"><canvas id="cv-s5s-fft"></canvas></div>
@@ -300,53 +202,38 @@
       </div>
     </section>
 
-    <!-- ==================== SLIDE 6: PISTON ENGINE 1/3 — COMBUSTION ==================== -->
+    <!-- ==================== 6 · MOTOR 1/3 ==================== -->
     <section class="slide" id="slide-6">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 06 · PİSTONLU MOTOR (1/3 — YANMA &amp; KRANK KİNEMATİĞİ)</div>
-          <h1 class="slide-title">Ateşleme Order'ı, Tekleme (0.5X), Vuruntu (Knock) &amp; Balans</h1>
-        </div>
-        <p class="slide-lead">
-          4 zamanlı motorda her silindir <strong>720°'de 1 kez</strong> ateşler: <code>f_ateşleme = (N_sil / 2) × f₁</code> → Tek silindir hatası <strong>0.5X</strong> doğurur!
-        </p>
+        <div class="slide-eyebrow">Pistonlu motor · 1/3</div>
+        <h1 class="slide-title">Ateşleme, tekleme (0.5X), vuruntu ve krank balansı</h1>
+        <p class="slide-lead">Dört zamanlı motorda her silindir 720° krank açısında bir kez ateşler. Tek bir silindirdeki sorun bu nedenle 0.5X ve yarım order’lar üretir.</p>
       </div>
-
       <div class="slide-body">
         <div class="lab-layout">
           <div class="col-stack">
-            <div class="canvas-box" style="flex: 1.4;">
+            <div class="canvas-box view3d" style="flex: 1.4;">
               <div id="three-s6e" class="three-host"></div>
               <div class="hud-overlay">
-                <div class="hud-row">
-                  <span id="s6e-hud" class="hud-chip cyan">4 Silindir · Sıra: 1-3-4-2</span>
-                  <span class="hud-chip">Sürükle: 3B döndür</span>
-                </div>
+                <div class="hud-row"><span id="s6e-hud" class="hud-chip">4 silindir · ateşleme sırası 1-3-4-2</span><span class="hud-chip hint">Sürükle: döndür</span></div>
               </div>
             </div>
-
             <div class="card" style="gap: 10px;">
               <div class="control-strip">
                 <button type="button" class="pill-btn" data-s6e-fault="normal">Normal</button>
                 <button type="button" class="pill-btn danger active" data-s6e-fault="misfire">Tekleme (0.5X)</button>
-                <button type="button" class="pill-btn amber" data-s6e-fault="uneven">Dengesiz Yanma</button>
-                <button type="button" class="pill-btn danger" data-s6e-fault="knock">Vuruntu (Knock)</button>
-                <button type="button" class="pill-btn amber" data-s6e-fault="unbalance">Krank Balansı (1X)</button>
+                <button type="button" class="pill-btn amber" data-s6e-fault="uneven">Dengesiz yanma</button>
+                <button type="button" class="pill-btn danger" data-s6e-fault="knock">Vuruntu</button>
+                <button type="button" class="pill-btn amber" data-s6e-fault="unbalance">Krank balansı (1X)</button>
               </div>
-
               <div class="slider-grid">
-                <label class="slider-row"><div class="slider-head"><span>Motor Devri (RPM)</span><output id="s6e-rpm-out">3000 RPM (50.0 Hz)</output></div><input type="range" id="s6e-rpm" min="1200" max="6000" step="100" value="3000"></label>
-                <label class="slider-row"><div class="slider-head"><span>Arıza Şiddeti</span><output id="s6e-sev-out">80%</output></div><input type="range" id="s6e-sev" min="0.1" max="1" step="0.05" value="0.8"></label>
+                <label class="slider-row"><div class="slider-head"><span>Motor devri</span><output id="s6e-rpm-out">3000 RPM (50.0 Hz)</output></div><input type="range" id="s6e-rpm" min="1200" max="6000" step="100" value="3000"></label>
+                <label class="slider-row"><div class="slider-head"><span>Arıza şiddeti</span><output id="s6e-sev-out">80%</output></div><input type="range" id="s6e-sev" min="0.1" max="1" step="0.05" value="0.8"></label>
               </div>
-
-              <label class="chk-inline"><input type="checkbox" id="s6e-order" checked> X Eksenini Order (1X, 2X...) olarak göster</label>
-
-              <div id="s6e-note" class="note-box">
-                Silindir #3 Teklemesi (Misfire): 4 zamanlı çevrim 720° (2 tur) sürdüğü için eksik ateşleme her 2 turda 1 kez olur → 0.5X, 1X, 1.5X, 2.5X yarım order'ları fırlar! Krank hız dalgalanması (IAS) en hassas doğrulamadır.
-              </div>
+              <label class="chk-inline"><input type="checkbox" id="s6e-order" checked> Yatay ekseni order (1X, 2X …) olarak göster</label>
+              <div id="s6e-note" class="note-box"></div>
             </div>
           </div>
-
           <div class="col-stack">
             <div class="canvas-box"><canvas id="cv-s6e-time"></canvas></div>
             <div class="canvas-box"><canvas id="cv-s6e-fft"></canvas></div>
@@ -355,136 +242,96 @@
       </div>
     </section>
 
-    <!-- ==================== SLIDE 7: PISTON ENGINE 2/3 — PISTON SLAP & JOURNAL BEARING ==================== -->
+    <!-- ==================== 7 · MOTOR 2/3 ==================== -->
     <section class="slide" id="slide-7">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 07 · PİSTONLU MOTOR (2/3 — PİSTON &amp; KAYMALI YATAK)</div>
-          <h1 class="slide-title">Piston Slap, Ana/Biyel Yatağı Boşluğu &amp; Oil Whirl (0.44X)</h1>
-        </div>
-        <p class="slide-lead">
-          H-kol biyel, honlanmış gömlek ve bronz kaymalı yatak içindeki yağ filmi girdabının 3B animasyonu, Order spektrumu ve Mil Yörüngesi (Orbit).
-        </p>
+        <div class="slide-eyebrow">Pistonlu motor · 2/3</div>
+        <h1 class="slide-title">Piston etek çarpması, yatak boşluğu ve yağ filmi girdabı (0.44X)</h1>
+        <p class="slide-lead">Kesit görünümde piston, biyel, ana yatak ve yağ filmi. Sağda order spektrumu ve mil yörüngesi.</p>
       </div>
-
       <div class="slide-body">
         <div class="control-strip">
-          <button type="button" class="pill-btn danger active" data-s7-fault="slap">Piston Etek Çarpması (Piston Slap · 1–8 kHz)</button>
-          <button type="button" class="pill-btn danger" data-s7-fault="bearing">Ana / Biyel Yatağı Boşluğu (Harmonik Tarağı)</button>
-          <button type="button" class="pill-btn amber" data-s7-fault="whirl">Yağ Filmi Girdabı (Oil Whirl · 0.44X)</button>
+          <button type="button" class="pill-btn danger active" data-s7-fault="slap">Piston etek çarpması (1–8 kHz)</button>
+          <button type="button" class="pill-btn danger" data-s7-fault="bearing">Ana / biyel yatağı boşluğu</button>
+          <button type="button" class="pill-btn amber" data-s7-fault="whirl">Yağ filmi girdabı (0.44X)</button>
         </div>
-
         <div class="lab-layout">
-          <div class="canvas-box">
+          <div class="canvas-box view3d">
             <div id="three-s7" class="three-host"></div>
             <div class="hud-overlay">
-              <div class="hud-row">
-                <span class="hud-chip cyan">3B Piston · H-Kol Biyel · Bronz Yatak &amp; Yağ Filmi</span>
-                <span class="hud-chip">3B döndür</span>
-              </div>
+              <div class="hud-row"><span class="hud-chip">Su ceketli silindir · piston · biyel · kaymalı ana yatak</span><span class="hud-chip hint">Sürükle: döndür</span></div>
             </div>
           </div>
-
           <div class="col-stack">
             <div class="canvas-box" style="flex: 1.15;"><canvas id="cv-s7-fft"></canvas></div>
             <div class="canvas-box" style="flex: 0.95;"><canvas id="cv-s7-orbit"></canvas></div>
-            <div id="s7-note" class="note-box">
-              Piston Etek Çarpması (Piston Slap): Piston TDC ve BDC geçişlerinde yan kuvvet yön değiştirir; aşırı silindir-piston boşluğunda gömleğe çarpar. Ateşleme TDC'sine kilitli 1–8 kHz darbe paketleri ve krank açısı zarf analiziyle kesin tespit edilir.
-            </div>
+            <div id="s7-note" class="note-box"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 8: PISTON ENGINE 3/3 — VALVETRAIN, TVD & MOUNTS ==================== -->
+    <!-- ==================== 8 · MOTOR 3/3 ==================== -->
     <section class="slide" id="slide-8">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 08 · PİSTONLU MOTOR (3/3 — SUPAP, BURULMA &amp; TAKOZ)</div>
-          <h1 class="slide-title">Supap/Kam Mekanizması (0.5X), Burulma (TVD) &amp; Motor Takozu</h1>
-        </div>
-        <p class="slide-lead">
-          Helezon yaylı supapların 0.5X kam zamanlaması, krank burulma damperi (TVD) arızası ve yırtık elastomer takozun kesilmiş dalga imzası.
-        </p>
+        <div class="slide-eyebrow">Pistonlu motor · 3/3</div>
+        <h1 class="slide-title">Supap ve kam mekanizması (0.5X), burulma titreşimi ve motor takozu</h1>
+        <p class="slide-lead">Eksantrik mili krankın yarı hızında döner. Burulma sönümleyicisi (TVD) ve takoz arızaları da kendine özgü imzalar bırakır.</p>
       </div>
-
       <div class="slide-body">
         <div class="control-strip">
-          <button type="button" class="pill-btn amber active" data-s8m-fault="valve">Supap / Kam Mekanizması (0.5X)</button>
-          <button type="button" class="pill-btn danger" data-s8m-fault="torsional">Burulma Titreşimi &amp; TVD Damper Arızası</button>
-          <button type="button" class="pill-btn danger" data-s8m-fault="mount">Motor Takozu Yırtılması &amp; Gevşeklik</button>
+          <button type="button" class="pill-btn amber active" data-s8m-fault="valve">Supap / kam mekanizması (0.5X)</button>
+          <button type="button" class="pill-btn danger" data-s8m-fault="torsional">Burulma titreşimi, TVD arızası</button>
+          <button type="button" class="pill-btn danger" data-s8m-fault="mount">Motor takozu yırtılması</button>
         </div>
-
         <div class="lab-layout">
-          <div class="canvas-box">
+          <div class="canvas-box view3d">
             <div id="three-s8m" class="three-host"></div>
             <div class="hud-overlay">
-              <div class="hud-row">
-                <span class="hud-chip amber">3B Kam Mili · Helezon Yaylı Supap · TVD · İzolatör Takoz</span>
-                <span class="hud-chip">3B döndür</span>
-              </div>
+              <div class="hud-row"><span class="hud-chip">Eksantrik mili · supaplar · TVD · elastomer takozlar</span><span class="hud-chip hint">Sürükle: döndür</span></div>
             </div>
           </div>
-
           <div class="col-stack">
             <div class="canvas-box"><canvas id="cv-s8m-time"></canvas></div>
             <div class="canvas-box"><canvas id="cv-s8m-fft"></canvas></div>
-            <div id="s8m-note" class="note-box">
-              Supap Mekanizması (Aşırı Boşluk / Kırık Yay / Kam Aşınması): Eksantrik mili krankın YARI hızında (0.5X) döner! Supap oturma/sıçrama darbeleri krank açısında emme/egzoz kapanma anlarına kilitli yüksek frekanslı darbeler üretir.
-            </div>
+            <div id="s8m-note" class="note-box"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 9: REDUCTION GEARBOX (PSRU) ==================== -->
+    <!-- ==================== 9 · REDÜKSİYON DİŞLİ KUTUSU ==================== -->
     <section class="slide" id="slide-9">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 09 · REDÜKSİYON DİŞLİ KUTUSU (PSRU) ARIZALARI</div>
-          <h1 class="slide-title">Dişli Kavrama Frekansı (GMF), Yan Bantlar &amp; Gear Hammer</h1>
-        </div>
-        <p class="slide-lead">
-          <code>GMF = Z₁ · f₁ = Z₂ · f₂</code> — Yan bantların aralığı (Δf), arızanın <strong>pinyonda mı (f₁) çarkta mı (f₂)</strong> olduğunu doğrudan söyler!
-        </p>
+        <div class="slide-eyebrow">Redüksiyon dişli kutusu</div>
+        <h1 class="slide-title">Üç düz dişli: krank 29 diş → ara dişli 31 diş → pervane 49 diş</h1>
+        <p class="slide-lead">İki kavramanın frekansı aynıdır: <code>GMF = 29·f<sub>k</sub> = 31·f<sub>a</sub> = 49·f<sub>p</sub></code>. Yan bant aralığı (Δf) arızanın hangi dişlide olduğunu gösterir.</p>
       </div>
-
       <div class="slide-body">
         <div class="lab-layout">
           <div class="col-stack">
-            <div class="canvas-box" style="flex: 1.35;">
+            <div class="canvas-box view3d" style="flex: 1.35;">
               <div id="three-s9g" class="three-host"></div>
               <div class="hud-overlay">
-                <div class="hud-row">
-                  <span class="hud-chip amber">3B Involüt Dişli Çifti (Pinyon Z₁ ↔ Çark Z₂)</span>
-                  <span class="hud-chip">Sürükle: yakınlaş &amp; döndür</span>
-                </div>
+                <div class="hud-row"><span class="hud-chip">Z = 29 (krank) · Z = 31 (ara) · Z = 49 (pervane şaftı)</span><span class="hud-chip hint">Sürükle: döndür</span></div>
               </div>
             </div>
-
             <div class="card" style="gap: 10px;">
               <div class="control-strip">
-                <button type="button" class="pill-btn" data-s9g-fault="normal">Sağlıklı</button>
-                <button type="button" class="pill-btn danger active" data-s9g-fault="broken">Çatlak / Kırık Diş</button>
-                <button type="button" class="pill-btn amber" data-s9g-fault="eccentric">Eksantriklik</button>
-                <button type="button" class="pill-btn amber" data-s9g-fault="wear">Diş Aşınması</button>
-                <button type="button" class="pill-btn amber" data-s9g-fault="misalign">Eksen Kaçıklığı</button>
-                <button type="button" class="pill-btn danger" data-s9g-fault="hammer">Gear Hammer</button>
+                <button type="button" class="pill-btn" data-s9g-fault="normal">Sağlam</button>
+                <button type="button" class="pill-btn danger active" data-s9g-fault="broken">Krank dişlisinde çatlak diş</button>
+                <button type="button" class="pill-btn amber" data-s9g-fault="idler">Ara dişlide hasarlı diş</button>
+                <button type="button" class="pill-btn amber" data-s9g-fault="eccentric">Pervane dişlisi eksantrik</button>
+                <button type="button" class="pill-btn amber" data-s9g-fault="wear">Diş aşınması</button>
+                <button type="button" class="pill-btn danger" data-s9g-fault="hammer">Diş vuruntusu (gear hammer)</button>
               </div>
-
               <div class="slider-grid">
-                <label class="slider-row"><div class="slider-head"><span>Giriş Devri</span><output id="s9g-rpm-out">3000 RPM</output></div><input type="range" id="s9g-rpm" min="1500" max="6000" step="100" value="3000"></label>
-                <label class="slider-row"><div class="slider-head"><span>Pinyon (Z₁)</span><output id="s9g-z1-out">18 diş</output></div><input type="range" id="s9g-z1" min="12" max="28" step="1" value="18"></label>
-                <label class="slider-row"><div class="slider-head"><span>Çark (Z₂)</span><output id="s9g-z2-out">39 diş</output></div><input type="range" id="s9g-z2" min="26" max="56" step="1" value="39"></label>
+                <label class="slider-row"><div class="slider-head"><span>Krank devri</span><output id="s9g-rpm-out">3000 RPM</output></div><input type="range" id="s9g-rpm" min="1500" max="6000" step="100" value="3000"></label>
               </div>
-
               <div id="s9g-meta" class="meta-strip"></div>
-              <div id="s9g-note" class="note-box">
-                Çatlak / Kırık Pinyon Dişi: Hasarlı diş her devirde kavramaya girdiğinde keskin darbe üretir! Zaman dalgasında periyodik impulse (yüksek Kurtosis), FFT'de GMF etrafında geniş yan bant ailesi (GMF ± k·f₁) oluşur. En kesin tespit: TSA + Rezidüel Sinyal.
-              </div>
+              <div id="s9g-note" class="note-box"></div>
             </div>
           </div>
-
           <div class="col-stack">
             <div class="canvas-box"><canvas id="cv-s9g-time"></canvas></div>
             <div class="canvas-box"><canvas id="cv-s9g-fft"></canvas></div>
@@ -493,56 +340,39 @@
       </div>
     </section>
 
-    <!-- ==================== SLIDE 10: ROLLING-ELEMENT BEARINGS & ENVELOPE ==================== -->
+    <!-- ==================== 10 · RULMANLAR ==================== -->
     <section class="slide" id="slide-10">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 10 · RULMAN ARIZALARI &amp; HİLBERT ZARF (ENVELOPE) ANALİZİ</div>
-          <h1 class="slide-title">BPFO, BPFI (±1X Yan Bant), BSF, FTF &amp; 4 Hasar Evresi</h1>
-        </div>
-        <p class="slide-lead">
-          Standart FFT'de görünmeyen erken rulman çukurcuğu, yüksek frekanslı rezonans bandından <strong>Hilbert Zarfı</strong> ile kristal netliğinde yakalanır!
-        </p>
+        <div class="slide-eyebrow">Rulmanlar</div>
+        <h1 class="slide-title">Rulman arıza frekansları (BPFO, BPFI, BSF, FTF) ve zarf analizi</h1>
+        <p class="slide-lead">Erken rulman hasarı standart FFT’de çoğu zaman görünmez; yüksek frekanslı rezonans bandından alınan zarf spektrumunda belirginleşir.</p>
       </div>
-
       <div class="slide-body">
         <div class="lab-layout">
           <div class="col-stack">
-            <div class="canvas-box" style="flex: 1.35;">
+            <div class="canvas-box view3d" style="flex: 1.35;">
               <div id="three-s10b" class="three-host"></div>
               <div class="hud-overlay">
-                <div class="hud-row">
-                  <span class="hud-chip amber">3B Rulman (İçbükey Kanal + Pirinç Kafes + Krom Bilya)</span>
-                  <span class="hud-chip">3B döndür</span>
-                </div>
-                <div class="hud-row">
-                  <span class="hud-chip amber">Alt Sarı Yay = Radyal Yük Bölgesi</span>
-                </div>
+                <div class="hud-row"><span class="hud-chip">Bilyalı rulman kesiti · alttaki sarı yay: radyal yük bölgesi</span><span class="hud-chip hint">Sürükle: döndür</span></div>
               </div>
             </div>
-
             <div class="card" style="gap: 10px;">
               <div class="control-strip">
-                <button type="button" class="pill-btn" data-s10b-fault="normal">Sağlıklı</button>
-                <button type="button" class="pill-btn danger active" data-s10b-fault="bpfo">Dış Bilezik (BPFO)</button>
-                <button type="button" class="pill-btn amber" data-s10b-fault="bpfi">İç Bilezik (BPFI ±1X)</button>
+                <button type="button" class="pill-btn" data-s10b-fault="normal">Sağlam</button>
+                <button type="button" class="pill-btn danger active" data-s10b-fault="bpfo">Dış bilezik (BPFO)</button>
+                <button type="button" class="pill-btn amber" data-s10b-fault="bpfi">İç bilezik (BPFI ±1X)</button>
                 <button type="button" class="pill-btn amber" data-s10b-fault="bsf">Bilya (2×BSF)</button>
                 <button type="button" class="pill-btn amber" data-s10b-fault="ftf">Kafes (FTF)</button>
               </div>
-
               <div class="slider-grid">
-                <label class="slider-row"><div class="slider-head"><span>Mil Devri</span><output id="s10b-rpm-out">2400 RPM</output></div><input type="range" id="s10b-rpm" min="600" max="4800" step="100" value="2400"></label>
-                <label class="slider-row"><div class="slider-head"><span>Bilya Sayısı</span><output id="s10b-nb-out">9 bilya</output></div><input type="range" id="s10b-nb" min="7" max="14" step="1" value="9"></label>
-                <label class="slider-row"><div class="slider-head"><span>Hasar Evresi</span><output id="s10b-stage-out">Evre 3</output></div><input type="range" id="s10b-stage" min="1" max="4" step="1" value="3"></label>
+                <label class="slider-row"><div class="slider-head"><span>Mil devri</span><output id="s10b-rpm-out">2400 RPM</output></div><input type="range" id="s10b-rpm" min="600" max="4800" step="100" value="2400"></label>
+                <label class="slider-row"><div class="slider-head"><span>Bilya sayısı</span><output id="s10b-nb-out">9 bilya</output></div><input type="range" id="s10b-nb" min="7" max="14" step="1" value="9"></label>
+                <label class="slider-row"><div class="slider-head"><span>Hasar evresi</span><output id="s10b-stage-out">Evre 3</output></div><input type="range" id="s10b-stage" min="1" max="4" step="1" value="3"></label>
               </div>
-
               <div id="s10b-freqs" class="meta-strip"></div>
-              <div class="note-box">
-                <strong>4 Evre:</strong> <b>Evre 1</b> Ultrasonik (&gt;20 kHz) · <b>Evre 2</b> Rulman doğal frekansı (0.5–2 kHz) · <b>Evre 3</b> Zarf &amp; FFT'de net BPFO/BPFI · <b>Evre 4</b> Gürültü tabanı kalkar (Kritik!).
-              </div>
+              <div class="note-box"><strong>Hasar evreleri:</strong> 1 – yalnızca ultrasonik (&gt;20 kHz) · 2 – rulman doğal frekansları (0.5–2 kHz) uyarılır · 3 – zarf ve FFT’de BPFO/BPFI belirgin · 4 – gürültü tabanı yükselir, rulman ömrünün sonu.</div>
             </div>
           </div>
-
           <div class="col-stack">
             <div class="canvas-box"><canvas id="cv-s10b-fft"></canvas></div>
             <div class="canvas-box"><canvas id="cv-s10b-env"></canvas></div>
@@ -551,54 +381,39 @@
       </div>
     </section>
 
-    <!-- ==================== SLIDE 11: PROPELLER & THRUST SYSTEM ==================== -->
+    <!-- ==================== 11 · PERVANE ==================== -->
     <section class="slide" id="slide-11">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 11 · PERVANE &amp; İTKİ (THRUST) SİSTEMİ ARIZALARI</div>
-          <h1 class="slide-title">Kütle Balansı vs. Aerodinamik Hatve Hatası, BPF &amp; İtki Rulmanı</h1>
-        </div>
-        <p class="slide-lead">
-          Altın Ayırt Edici Test: <strong>Gaz/Tork sürgüsünü</strong> değiştirin! Kütle dengesizliği torktan bağımsız (Radyal), hatve hatası torkla orantılı (Eksenel) büyür!
-        </p>
+        <div class="slide-eyebrow">Pervane</div>
+        <h1 class="slide-title">Kütle balansızlığı ile aerodinamik hatve hatasını ayırmak</h1>
+        <p class="slide-lead">Ayırt edici test: devir sabitken gücü (torku) değiştirin. Kütle balansızlığı torktan bağımsızdır ve radyaldir; hatve hatası torkla büyür ve eksenel yönde belirgindir.</p>
       </div>
-
       <div class="slide-body">
         <div class="lab-layout">
           <div class="col-stack">
-            <div class="canvas-box" style="flex: 1.35;">
+            <div class="canvas-box view3d" style="flex: 1.35;">
               <div id="three-s11p" class="three-host"></div>
               <div class="hud-overlay">
-                <div class="hud-row">
-                  <span class="hud-chip cyan">3B Karbon Pervane · Mavi: Radyal · Sarı: Eksenel Sensör</span>
-                  <span class="hud-chip">3B döndür</span>
-                </div>
+                <div class="hud-row"><span class="hud-chip">Pervane ve burun yatağı · mavi: radyal sensör · sarı: eksenel sensör</span><span class="hud-chip hint">Sürükle: döndür</span></div>
               </div>
             </div>
-
             <div class="card" style="gap: 10px;">
               <div class="control-strip">
-                <button type="button" class="pill-btn amber" data-s11p-fault="mass">Kütle Dengesizliği</button>
-                <button type="button" class="pill-btn danger active" data-s11p-fault="pitch">Hatve Hatası (Eksenel!)</button>
-                <button type="button" class="pill-btn amber" data-s11p-fault="bpf">Pal Geçiş (BPF)</button>
-                <button type="button" class="pill-btn danger" data-s11p-fault="crack">Pal Çatlağı / FOD</button>
-                <button type="button" class="pill-btn amber" data-s11p-fault="hub">Göbek Boşluğu</button>
-                <button type="button" class="pill-btn danger" data-s11p-fault="thrust">İtki Rulmanı</button>
+                <button type="button" class="pill-btn amber" data-s11p-fault="mass">Kütle balansızlığı</button>
+                <button type="button" class="pill-btn danger active" data-s11p-fault="pitch">Hatve hatası</button>
+                <button type="button" class="pill-btn amber" data-s11p-fault="bpf">Pal geçiş frekansı (BPF)</button>
+                <button type="button" class="pill-btn danger" data-s11p-fault="crack">Pal hasarı / FOD</button>
+                <button type="button" class="pill-btn amber" data-s11p-fault="hub">Göbek boşluğu</button>
+                <button type="button" class="pill-btn danger" data-s11p-fault="thrust">İtki rulmanı</button>
               </div>
-
               <div class="slider-grid">
-                <label class="slider-row"><div class="slider-head"><span>Motor RPM</span><output id="s11p-rpm-out">4400 RPM</output></div><input type="range" id="s11p-rpm" min="2000" max="5500" step="100" value="4400"></label>
-                <label class="slider-row"><div class="slider-head"><span>Redüksiyon (i)</span><output id="s11p-ratio-out">i = 2.20</output></div><input type="range" id="s11p-ratio" min="1.5" max="2.6" step="0.05" value="2.2"></label>
-                <label class="slider-row"><div class="slider-head"><span class="text-amber fw-bold">Gaz / Tork</span><output id="s11p-load-out">75% Tork</output></div><input type="range" id="s11p-load" min="0.2" max="1" step="0.05" value="0.75"></label>
+                <label class="slider-row"><div class="slider-head"><span>Krank devri</span><output id="s11p-rpm-out">4400 RPM</output></div><input type="range" id="s11p-rpm" min="2000" max="5500" step="100" value="4400"></label>
+                <label class="slider-row"><div class="slider-head"><span>Güç / tork</span><output id="s11p-load-out">75%</output></div><input type="range" id="s11p-load" min="0.2" max="1" step="0.05" value="0.75"></label>
               </div>
-
               <div id="s11p-meta" class="meta-strip"></div>
-              <div id="s11p-note" class="note-box">
-                Aerodinamik Hatve Farkı (Blade Pitch / Track Error): Pallerden birinin açısı farklı olduğunda itki dengesizleşir → 1X f_p EKSENEL yönde fırlar ve GAZ/TORK SÜRGÜSÜNÜ ARTIRDIKÇA hızla büyür!
-              </div>
+              <div id="s11p-note" class="note-box"></div>
             </div>
           </div>
-
           <div class="col-stack">
             <div class="canvas-box"><canvas id="cv-s11p-rad"></canvas></div>
             <div class="canvas-box"><canvas id="cv-s11p-ax"></canvas></div>
@@ -607,43 +422,31 @@
       </div>
     </section>
 
-    <!-- ==================== SLIDE 12: AUXILIARIES ==================== -->
+    <!-- ==================== 12 · YARDIMCI EKİPMANLAR ==================== -->
     <section class="slide" id="slide-12">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 12 · YARDIMCI EKİPMANLAR (TURBOŞARJ, POMPALAR &amp; AKSESUARLAR)</div>
-          <h1 class="slide-title">Ultra Yüksek Devirli Turbo, Kavitasyon &amp; Kayış/Alternatör</h1>
-        </div>
-        <p class="slide-lead">
-          96.000 RPM'deki titanyum kompresör çarkı, sıcak egzoz türbini, kavitasyon kabarcıkları ve kayış/alternatör imzaları.
-        </p>
+        <div class="slide-eyebrow">Yardımcı ekipmanlar</div>
+        <h1 class="slide-title">Turboşarj, su pompası kavitasyonu ve kayış/alternatör</h1>
+        <p class="slide-lead">Yardımcı ekipmanlar motor ordelerinden bağımsız, kendi devirlerine bağlı frekanslar üretir; spektrumda karışıklığın önemli bir kaynağıdır.</p>
       </div>
-
       <div class="slide-body">
         <div class="control-strip">
-          <button type="button" class="pill-btn amber" data-s12a-mode="turbo_unbal">Turbo Balanssızlık (1X_turbo)</button>
-          <button type="button" class="pill-btn danger active" data-s12a-mode="turbo_whirl">Turbo Oil Whirl (0.44X_turbo)</button>
-          <button type="button" class="pill-btn danger" data-s12a-mode="turbo_surge">Turbo Surge / Stall (16 Hz)</button>
-          <button type="button" class="pill-btn amber" data-s12a-mode="pump_cav">Pompa Kavitasyonu (2–20 kHz Halı)</button>
-          <button type="button" class="pill-btn" data-s12a-mode="belt_alt">Alternatör &amp; Kayış Tahrik</button>
+          <button type="button" class="pill-btn amber" data-s12a-mode="turbo_unbal">Turbo balansızlığı (1X turbo)</button>
+          <button type="button" class="pill-btn danger active" data-s12a-mode="turbo_whirl">Turbo yağ girdabı (0.44X turbo)</button>
+          <button type="button" class="pill-btn danger" data-s12a-mode="turbo_surge">Kompresör pompajı (surge)</button>
+          <button type="button" class="pill-btn amber" data-s12a-mode="pump_cav">Su pompası kavitasyonu</button>
+          <button type="button" class="pill-btn" data-s12a-mode="belt_alt">Alternatör ve kayış</button>
         </div>
-
         <div class="lab-layout">
           <div class="col-stack">
-            <div class="canvas-box" style="flex: 1.4;">
+            <div class="canvas-box view3d" style="flex: 1.4;">
               <div id="three-s12a" class="three-host"></div>
               <div class="hud-overlay">
-                <div class="hud-row">
-                  <span class="hud-chip amber">3B Çift Çarklı Turbo · Kavitasyon Pompası · Kayış</span>
-                  <span class="hud-chip">3B döndür</span>
-                </div>
+                <div class="hud-row"><span class="hud-chip">Turboşarj · su pompası · kayış tahriği</span><span class="hud-chip hint">Sürükle: döndür</span></div>
               </div>
             </div>
-            <div id="s12a-note" class="note-box">
-              Turboşarj Yağ Girdabı (Sub-synchronous Oil Whirl): Tam yüzer (full-floating) kaymalı yatakta 0.42X–0.48X_turbo frekansında çok tehlikeli alt-senkron titreşim.
-            </div>
+            <div id="s12a-note" class="note-box"></div>
           </div>
-
           <div class="col-stack">
             <div class="canvas-box"><canvas id="cv-s12a-time"></canvas></div>
             <div class="canvas-box"><canvas id="cv-s12a-fft"></canvas></div>
@@ -652,53 +455,80 @@
       </div>
     </section>
 
-    <!-- ==================== SLIDE 13: MASTER DIAGNOSTIC MATRIX (29 FAULTS) ==================== -->
+    <!-- ==================== 13 · ÇATLAK TESPİTİ ==================== -->
     <section class="slide" id="slide-13">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 13 · MÜHENDİSLİK BAŞUCU REFERANSI</div>
-          <h1 class="slide-title">Eksiksiz Arıza Teşhis Matrisi (29 Arıza Tipi)</h1>
-        </div>
-        <p class="slide-lead">
-          Motor, dişli kutusu, rulman, pervane ve yardımcı sistemlerdeki tüm arıza tiplerini alt sistem veya frekans imzasına göre filtreleyin.
-        </p>
+        <div class="slide-eyebrow">Çatlak tespiti</div>
+        <h1 class="slide-title">Titreşimle çatlak bulunabilir mi?</h1>
+        <p class="slide-lead">Kısmen. Çatlak parçanın rijitliğini düşürür; bu değişim yeterince büyükse titreşimde ölçülebilir iz bırakır. Küçük çatlaklar için tahribatsız muayene (NDT) gerekir.</p>
       </div>
+      <div class="slide-body">
+        <div class="lab-layout" style="grid-template-columns: 1fr 1.05fr;">
+          <div class="col-stack">
+            <div class="control-strip">
+              <button type="button" class="pill-btn active" data-s13c-mode="blade">Pal / yapısal parça: doğal frekans kayması</button>
+              <button type="button" class="pill-btn" data-s13c-mode="shaft">Dönen şaft: nefes alan çatlak (1X, 2X)</button>
+            </div>
+            <div class="canvas-box" style="flex: 1;"><canvas id="cv-s13c-shape"></canvas></div>
+            <div class="slider-grid">
+              <label class="slider-row"><div class="slider-head"><span>Çatlak derinliği a/h</span><output id="s13c-depth-out">0.30</output></div><input type="range" id="s13c-depth" min="0" max="0.6" step="0.01" value="0.30"></label>
+            </div>
+            <div id="s13c-meta" class="meta-strip"></div>
+          </div>
+          <div class="col-stack">
+            <div class="canvas-box" style="flex: 1;"><canvas id="cv-s13c-plot"></canvas></div>
+            <div id="s13c-note" class="note-box"></div>
+          </div>
+        </div>
+        <div class="grid-4" style="font-size: 15px; line-height: 1.45; color: var(--ink-soft);">
+          <div><strong>Dişli dişi çatlağı</strong><br>Her turda bir kez kavrama rijitliği düşer: TSA rezidüel sinyalinde darbe, kurtosis artışı, GMF ± f yan bantları.</div>
+          <div><strong>Şaft çatlağı</strong><br>Çatlak her turda açılıp kapanır: 2X bileşeni ve faz değişir; kalkışta kritik hızın yarısında 2X tepe yapar.</div>
+          <div><strong>Pal / braket çatlağı</strong><br>Doğal frekans düşer, sönüm artar. Darbe (tap) testiyle sağlam referansa göre karşılaştırılır.</div>
+          <div><strong>Sınırlar</strong><br>Küçük veya basma altında kapalı kalan çatlak titreşimi değiştirmez. Kesin doğrulama: penetrant, girdap akımı, ultrasonik muayene.</div>
+        </div>
+      </div>
+    </section>
 
+    <!-- ==================== 14 · ARIZA MATRİSİ ==================== -->
+    <section class="slide" id="slide-14">
+      <div class="slide-header">
+        <div class="slide-eyebrow">Başvuru tablosu</div>
+        <h1 class="slide-title">Arıza teşhis matrisi</h1>
+        <p class="slide-lead">Motor, dişli kutusu, rulman, pervane ve yardımcı sistemlerdeki arıza tiplerini alt sisteme veya frekans imzasına göre süzün.</p>
+      </div>
       <div class="slide-body">
         <div class="matrix-toolbar">
           <div class="control-strip">
             <button type="button" class="pill-btn active" data-s13-sub="all">Tümü</button>
-            <button type="button" class="pill-btn" data-s13-sub="motor">Pistonlu Motor</button>
-            <button type="button" class="pill-btn amber" data-s13-sub="disli">Dişli Kutusu</button>
-            <button type="button" class="pill-btn danger" data-s13-sub="rulman">Rulmanlar</button>
+            <button type="button" class="pill-btn" data-s13-sub="motor">Pistonlu motor</button>
+            <button type="button" class="pill-btn" data-s13-sub="disli">Dişli kutusu</button>
+            <button type="button" class="pill-btn" data-s13-sub="rulman">Rulmanlar</button>
             <button type="button" class="pill-btn" data-s13-sub="pervane">Pervane</button>
             <button type="button" class="pill-btn" data-s13-sub="yardimci">Yardımcı</button>
           </div>
-
           <div class="control-strip">
-            <button type="button" class="pill-btn active" data-s13-tag="all">Tüm İmzalar</button>
+            <button type="button" class="pill-btn active" data-s13-tag="all">Tüm imzalar</button>
             <button type="button" class="pill-btn" data-s13-tag="0.5x">0.5X</button>
             <button type="button" class="pill-btn" data-s13-tag="1x">1X</button>
             <button type="button" class="pill-btn" data-s13-tag="2x">2X</button>
             <button type="button" class="pill-btn" data-s13-tag="gmf">GMF</button>
             <button type="button" class="pill-btn" data-s13-tag="env">Zarf</button>
-            <button type="button" class="pill-btn" data-s13-tag="hf">Yüksek Fr.</button>
+            <button type="button" class="pill-btn" data-s13-tag="hf">Yüksek frekans</button>
             <button type="button" class="pill-btn" data-s13-tag="axial">Eksenel</button>
-            <input type="text" id="s13-search" class="search-input" placeholder="Arıza, BPFO, GMF, knock ara...">
-            <span id="s13-count" class="mono text-cyan" style="font-size:13px; font-weight:800;"></span>
+            <input type="text" id="s13-search" class="search-input" placeholder="Ara: BPFO, GMF, vuruntu …">
+            <span id="s13-count" class="text-muted" style="font-size:14px;"></span>
           </div>
         </div>
-
         <div class="table-wrap">
           <table class="diag-table">
             <thead>
               <tr>
-                <th style="width:125px;">Alt Sistem</th>
-                <th style="width:210px;">Arıza Tipi</th>
-                <th style="width:220px;">Frekans / Order İmzası</th>
+                <th style="width:125px;">Alt sistem</th>
+                <th style="width:210px;">Arıza tipi</th>
+                <th style="width:220px;">Frekans / order imzası</th>
                 <th style="width:125px;">Yön</th>
-                <th style="width:200px;">En İyi Tespit Yöntemi</th>
-                <th>Ayırt Edici Teşhis İpucu</th>
+                <th style="width:200px;">Tespit yöntemi</th>
+                <th>Ayırt edici ipucu</th>
               </tr>
             </thead>
             <tbody id="s13-tbody"></tbody>
@@ -707,190 +537,192 @@
       </div>
     </section>
 
-    <!-- ==================== SLIDE 14: 3D SENSOR PLACEMENT MAP ==================== -->
-    <section class="slide" id="slide-14">
+    <!-- ==================== 15 · SENSÖR YERLEŞİMİ ==================== -->
+    <section class="slide" id="slide-15">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 14 · TEST HÜCRESİ ENSTRÜMANTASYONU</div>
-          <h1 class="slide-title">3B Sensör Yerleşim Haritası (S1 – S6)</h1>
-        </div>
-        <p class="slide-lead">
-          Doğru yere ve doğru yöntemle monte edilmeyen sensör, yüksek frekanslı dişli/rulman/vuruntu arızalarını tamamen kaçırır.
-        </p>
+        <div class="slide-eyebrow">Ölçüm düzeni</div>
+        <h1 class="slide-title">Sensör yerleşimi: eksenel ve açısal titreşim ayrı ölçülür</h1>
+        <p class="slide-lead">Takometre dişlisi ve pickup motor ile redüktör arasındaki şafttadır. Doğru yere, doğru yönde ve doğru yöntemle bağlanmayan sensör yüksek frekanslı arızaları kaçırır.</p>
       </div>
-
       <div class="slide-body">
-        <div class="lab-layout" style="grid-template-columns: 1.25fr 0.95fr;">
-          <div class="canvas-box">
+        <div class="lab-layout" style="grid-template-columns: 1.3fr 1fr;">
+          <div class="canvas-box view3d">
             <div id="three-s14" class="three-host"></div>
             <div class="hud-overlay">
-              <div class="hud-row">
-                <span class="hud-chip cyan">3B Güç Aktarma Hattı · Sarı Halka = Aktif Sensör</span>
-                <span class="hud-chip">Sürükle: 360° incele</span>
-              </div>
+              <div class="hud-row"><span class="hud-chip">Sarı halka: seçili sensör · mavi ok: eksenel · turuncu ok: açısal</span><span class="hud-chip hint">Sürükle: döndür</span></div>
             </div>
           </div>
-
           <div class="col-stack">
-            <div class="card" style="gap: 12px;">
-              <h4 class="card-title text-cyan">Sensör Noktası Seçin (S1 – S6)</h4>
-              <div class="control-strip">
-                <button type="button" class="pill-btn" data-s14-sensor="S1">S1 Blok / Kapak</button>
-                <button type="button" class="pill-btn" data-s14-sensor="S2">S2 Ana Yatak</button>
-                <button type="button" class="pill-btn" data-s14-sensor="S3">S3 Takometre / IAS</button>
-                <button type="button" class="pill-btn amber active" data-s14-sensor="S4">S4 Dişli Kutusu</button>
-                <button type="button" class="pill-btn" data-s14-sensor="S5">S5 İtki Yatağı</button>
-                <button type="button" class="pill-btn" data-s14-sensor="S6">S6 Motor Takozu</button>
+            <div class="grid-2" style="gap: 14px;">
+              <div style="border-top: 3px solid #2f6fb0; padding-top: 8px; font-size: 15px; line-height: 1.45; color: var(--ink-soft);">
+                <strong>Eksenel (doğrusal) titreşim</strong><br>Şaft ekseni boyunca ileri-geri hareket. İvmeölçerin ölçüm ekseni şafta paralel bağlanır. Hatve hatası, itki rulmanı ve eksen kaçıklığı burada görünür.
+              </div>
+              <div style="border-top: 3px solid var(--accent-2); padding-top: 8px; font-size: 15px; line-height: 1.45; color: var(--ink-soft);">
+                <strong>Açısal (burulma) titreşimi</strong><br>Dönme hızındaki anlık dalgalanma. İvmeölçer bunu göremez; dişli + pickup ile her diş geçiş süresinden anlık açısal hız (IAS) hesaplanır.
               </div>
             </div>
-
+            <div class="control-strip">
+              <span class="ctl-label">Sensör:</span>
+              <button type="button" class="pill-btn" data-s14-sensor="S2">S2 Ana yatak</button>
+              <button type="button" class="pill-btn" data-s14-sensor="S3">S3 Takometre (açısal)</button>
+              <button type="button" class="pill-btn active" data-s14-sensor="S4">S4 Dişli kutusu (eksenel + radyal)</button>
+              <button type="button" class="pill-btn" data-s14-sensor="S6">S6 Motor takozu</button>
+            </div>
             <div id="s14-sensor-detail" class="sensor-detail"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 15: 5-STEP WORKFLOW & MOUNTING BANDWIDTH ==================== -->
-    <section class="slide" id="slide-15">
+    <!-- ==================== 16 · TEŞHİS AKIŞI ==================== -->
+    <section class="slide" id="slide-16">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 15 · SAHA &amp; TEST HÜCRESİ PROSEDÜRÜ</div>
-          <h1 class="slide-title">5 Adımlı Sistematik Teşhis Akışı &amp; Montaj Bant Genişliği</h1>
-        </div>
-        <p class="slide-lead">
-          Spektruma rastgele bakmak yerine her ölçümde aynı 5 adımlı mühendislik protokolünü uygulayın.
-        </p>
+        <div class="slide-eyebrow">Yöntem</div>
+        <h1 class="slide-title">Beş adımlı teşhis akışı ve montaj tipine göre bant genişliği</h1>
+        <p class="slide-lead">Spektruma rastgele bakmak yerine her ölçümde aynı sırayı izleyin.</p>
       </div>
-
       <div class="slide-body" style="justify-content: space-between;">
-        <div style="display:grid; grid-template-columns: repeat(5, 1fr); gap: 12px;">
-          <div class="step-card">
-            <div class="step-num">ADIM 01</div>
-            <h4>Baseline Kaydı</h4>
-            <p>Sağlıklı motorun referans spektrumunu (rölanti, seyir, tam güç) mutlaka arşivleyin. Değişimi ancak referansa göre görürsünüz.</p>
-          </div>
-          <div class="step-card">
-            <div class="step-num">ADIM 02</div>
-            <h4>Frekans Haritası</h4>
-            <p>Takometre ile Motor f₁, Pervane f_p, GMF ve tüm rulman BPFO/BPFI frekanslarını spektruma işaretleyin.</p>
-          </div>
-          <div class="step-card">
-            <div class="step-num">ADIM 03</div>
-            <h4>Yön &amp; Faz Testi</h4>
-            <p>Radyal vs. Eksenel oranı ve faz kararlılığını kontrol edin (Balans = Radyal; Hatve/Kaçıklık = Eksenel).</p>
-          </div>
-          <div class="step-card">
-            <div class="step-num">ADIM 04</div>
-            <h4>Zarf &amp; TSA</h4>
-            <p>Yüksek frekanslı rezonanstan Zarf (Envelope) çıkararak rulmanları, TSA ile kırık dişli darbelerini doğrulayın.</p>
-          </div>
-          <div class="step-card">
-            <div class="step-num">ADIM 05</div>
-            <h4>Yük / RPM Testi</h4>
-            <p>RPM sabitken gaz/tork değiştirin: Balans değişmez, Hatve büyür, Gear Hammer yük binince kesilir!</p>
-          </div>
+        <div style="display:grid; grid-template-columns: repeat(5, 1fr); gap: 22px;">
+          <div class="step-card"><div class="step-num">1</div><h4>Referans kayıt</h4><p>Sağlam motorun rölanti, seyir ve tam güç spektrumlarını arşivleyin. Değişim ancak referansa göre görülür.</p></div>
+          <div class="step-card"><div class="step-num">2</div><h4>Frekans haritası</h4><p>Takometreyle krank f<sub>k</sub>, pervane f<sub>p</sub>, GMF ve rulman frekanslarını spektrumda işaretleyin.</p></div>
+          <div class="step-card"><div class="step-num">3</div><h4>Yön ve faz</h4><p>Radyal/eksenel oranına ve fazın kararlılığına bakın (balans: radyal; hatve, kaçıklık: eksenel).</p></div>
+          <div class="step-card"><div class="step-num">4</div><h4>Zarf ve TSA</h4><p>Rulmanlar için zarf analizi, dişli darbeleri için zaman senkron ortalama (TSA) uygulayın.</p></div>
+          <div class="step-card"><div class="step-num">5</div><h4>Yük ve devir testi</h4><p>Devir sabitken torku değiştirin: balans değişmez, hatve hatası büyür, dişli vuruntusu yük binince kaybolur.</p></div>
         </div>
+        <div class="card" style="gap: 12px;">
+          <h4 class="card-title">İvmeölçer montaj tipine göre güvenilir frekans aralığı</h4>
+          <div class="mount-bar-row"><span>Saplama (stud)</span><div class="mount-track"><div class="mount-fill" style="width:100%; background: var(--green);"></div></div><span class="text-green">15 – 25 kHz</span></div>
+          <div class="mount-bar-row"><span>İnce epoksi / yapıştırıcı</span><div class="mount-track"><div class="mount-fill" style="width:52%; background: var(--accent);"></div></div><span class="text-cyan">6 – 10 kHz</span></div>
+          <div class="mount-bar-row"><span>Düz mıknatıs taban</span><div class="mount-track"><div class="mount-fill" style="width:18%; background: var(--accent-2);"></div></div><span class="text-amber">1.5 – 2.5 kHz</span></div>
+          <div class="mount-bar-row"><span>El probu</span><div class="mount-track"><div class="mount-fill" style="width:8%; background: var(--red);"></div></div><span class="text-red">&lt; 1 kHz</span></div>
+          <div class="note-box">Vuruntu (6–12 kHz), erken rulman hasarı (2–15 kHz) ve turboşarj ölçümlerinde mıknatıs veya el probu kullanılmamalıdır: sensör kendi montaj rezonansına girer ve gerçek olmayan tepeler üretir.</div>
+        </div>
+      </div>
+    </section>
 
-        <div class="card card-amber" style="gap: 14px;">
-          <h4 class="card-title text-amber">İvmeölçer Montaj Tipine Göre Güvenilir Frekans Bant Genişliği</h4>
-          <div class="mount-bar-row">
-            <span>Saplama (Stud Montaj)</span>
-            <div class="mount-track"><div class="mount-fill" style="width:100%; background: var(--green);"></div></div>
-            <span class="mono text-green">15 – 25 kHz (İdeal!)</span>
+    <!-- ==================== 17 · ZORLUKLAR VE SINIRLAR ==================== -->
+    <section class="slide" id="slide-17">
+      <div class="slide-header">
+        <div class="slide-eyebrow">Gerçekçi beklentiler</div>
+        <h1 class="slide-title">Titreşimle arıza tespiti neden zor, bazen neden mümkün değil?</h1>
+        <p class="slide-lead">Eğitimdeki örnekler anlaşılır olsun diye temizdir. Gerçek motordan alınan veri çok daha karmaşıktır.</p>
+      </div>
+      <div class="slide-body">
+        <div class="lab-layout" style="grid-template-columns: 1.05fr 1fr;">
+          <div class="col-stack">
+            <table class="diag-table" style="font-size: 15px;">
+              <thead><tr><th style="width:150px;"></th><th>Elektrik motorlu makine (pompa, fan)</th><th>Pistonlu uçak motoru</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Devir</strong></td><td>Sabit, şebekeye bağlı</td><td>Sürekli değişir, yük ve gazla oynar</td></tr>
+                <tr><td><strong>Uyarı kaynağı</strong></td><td>Birkaç tane: balans, hizalama, rulman</td><td>Çok sayıda: yanma darbeleri, piston ataleti, supaplar, burulma, dişliler, pervane</td></tr>
+                <tr><td><strong>Sinyal türü</strong></td><td>Durağan, çoğunlukla sinüs</td><td>Darbeli, çevrimsel; 0.5X katlarıyla dolu</td></tr>
+                <tr><td><strong>Gürültü tabanı</strong></td><td>Düşük</td><td>Yüksek; yanma darbeleri küçük arızaları örter</td></tr>
+                <tr><td><strong>İletim yolu</strong></td><td>Kısa ve rijit</td><td>Uzun, çok bağlantılı, takozlu, sıcaklıkla değişen</td></tr>
+                <tr><td><strong>Referans bilgi</strong></td><td>ISO sınırları, geniş arıza kütüphaneleri</td><td>Motora özel; yayımlanmış imza çok az</td></tr>
+              </tbody>
+            </table>
+            <div class="grid-2" style="flex: 1; gap: 12px;"><div class="canvas-box"><canvas id="cv-s17-a"></canvas></div><div class="canvas-box"><canvas id="cv-s17-b"></canvas></div></div>
+            <div class="slider-grid">
+              <label class="slider-row"><div class="slider-head"><span>Motor kaynaklı arka plan seviyesi</span><output id="s17-bg-out">%100</output></div><input type="range" id="s17-bg" min="0" max="1.5" step="0.05" value="1"></label>
+            </div>
           </div>
-          <div class="mount-bar-row">
-            <span>İnce Epoksi / Yapıştırıcı</span>
-            <div class="mount-track"><div class="mount-fill" style="width:52%; background: var(--cyan);"></div></div>
-            <span class="mono text-cyan">6 – 10 kHz</span>
-          </div>
-          <div class="mount-bar-row">
-            <span>Düz Mıknatıs Taban</span>
-            <div class="mount-track"><div class="mount-fill" style="width:18%; background: var(--amber);"></div></div>
-            <span class="mono text-amber">1.5 – 2.5 kHz</span>
-          </div>
-          <div class="mount-bar-row">
-            <span>El Probu (Stinger)</span>
-            <div class="mount-track"><div class="mount-fill" style="width:8%; background: var(--red);"></div></div>
-            <span class="mono text-red">&lt; 1 kHz (Kör!)</span>
-          </div>
-          <div class="note-box" style="margin-top: 4px;">
-            <strong>Kritik Uyarı:</strong> Vuruntu (6–12 kHz), erken rulman zarfı (2–15 kHz) ve turboşarj (1–2.5 kHz) ölçümlerinde <strong>mıknatıs veya el probu KULLANILAMAZ</strong>; sensör kendi montaj rezonansına girip sahte sinyal üretir!
+          <div class="col-stack" style="gap: 16px;">
+            <div>
+              <h3 class="sec">Tespit neden bazen mümkün olmaz?</h3>
+              <ul class="bullets small">
+                <li>Arıza, kritik hale gelene kadar ölçülebilir titreşim üretmeyebilir (ör. küçük yorulma çatlağı).</li>
+                <li>Arıza frekansı güçlü bir motor order’ıyla çakışır; iki kaynak birbirinden ayrılamaz.</li>
+                <li>Kaynak ile sensör arasındaki yol sinyali sönümler veya başka bir rezonansla bozar.</li>
+                <li>Devir değişirken kısa kayıtlar yeterli frekans çözünürlüğü vermez.</li>
+                <li>Sensör arızası, gevşek kablo veya montaj rezonansı gerçek olmayan tepeler üretir.</li>
+              </ul>
+            </div>
+            <div>
+              <h3 class="sec">Bilgi birikimi nasıl oluşturulur?</h3>
+              <ul class="bullets small">
+                <li><strong>Bilerek arızalandırılmış parçalarla test:</strong> çatlak dişli, hasarlı rulman, ayarı bozuk enjektör, balanssız pervane takılıp aynı koşullarda ölçüm alınır.</li>
+                <li>Sağlam ve arızalı ölçümler karşılaştırılarak motora özel imza kütüphanesi ve eşikler belirlenir.</li>
+                <li>Her motorun kendi referans kaydı ve trendi tutulur; tek ölçüm yerine değişim izlenir.</li>
+                <li>Order takibi, TSA ve çoklu sensör birlikte kullanılır.</li>
+                <li>Titreşim tek başına karar vermez: yağ analizi, talaş dedektörü, sıcaklık ve performans verisiyle birlikte değerlendirilir.</li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 16: 4 INTERACTIVE TEST-CELL CASE STUDIES ==================== -->
-    <section class="slide" id="slide-16">
+    <!-- ==================== 18 · VAKA ÇALIŞMALARI ==================== -->
+    <section class="slide" id="slide-18">
       <div class="slide-header">
-        <div>
-          <div class="slide-eyebrow">SLAYT 16 · EĞİTİM SONU UYGULAMASI</div>
-          <h1 class="slide-title">Test Hücresi Vaka Sınavı (Ekiple Canlı Teşhis Pratiği)</h1>
-        </div>
-        <p class="slide-lead">
-          Her vakayı ekiple tartışıp olası arızayı ve hangi doğrulama testini yapacağınızı belirleyin, ardından "Tanıyı Göster" butonuna tıklayın!
-        </p>
+        <div class="slide-eyebrow">Uygulama</div>
+        <h1 class="slide-title">Vaka çalışmaları</h1>
+        <p class="slide-lead">Her vakayı ekiple tartışın: olası arıza nedir, hangi testle doğrularsınız? Ardından “Cevabı göster”e tıklayın.</p>
       </div>
-
       <div class="slide-body">
         <div class="grid-2" style="flex: 1;">
           <div class="quiz-card">
-            <div>
-              <div class="slide-eyebrow">VAKA 01 · PİSTONLU MOTOR</div>
-              4 silindirli 4 zamanlı motorda 3000 RPM'de genel RMS limit içinde, ancak Order spektrumunda <strong>0.5X, 1.5X ve 2.5X</strong> belirgin biçimde yükselmiş. En olası arıza nedir?
-            </div>
-            <div><button type="button" class="btn primary" data-quiz-reveal="q1-ans">Tanıyı Göster</button></div>
-            <div id="q1-ans" class="quiz-ans"><strong>Tanı: Tek Silindir Teklemesi (Misfire)</strong> veya ağır yanma/enjektör dengesizliği! 4 zamanlı çevrim 2 tur sürdüğü için eksik ateşleme 0.5X ve tek katlı yarım orderları üretir. Krank IAS ile arızalı silindir nokta atışı bulunur.</div>
+            <div><div class="slide-eyebrow">Vaka 1 · Pistonlu motor</div>
+              Dört silindirli motorda 3000 RPM’de genel RMS sınırların içinde, ancak order spektrumunda <strong>0.5X, 1.5X ve 2.5X</strong> belirgin şekilde yükselmiş. En olası neden nedir?</div>
+            <div><button type="button" class="btn primary" data-quiz-reveal="q1-ans">Cevabı göster</button></div>
+            <div id="q1-ans" class="quiz-ans"><strong>Tek silindirde tekleme</strong> veya ciddi yanma dengesizliği (enjektör, buji). Dört zamanlı çevrim iki tur sürdüğü için eksik ateşleme 0.5X ve yarım order’lar üretir. Hangi silindir olduğu krank anlık hızı (IAS) ile bulunur.</div>
           </div>
-
           <div class="quiz-card">
-            <div>
-              <div class="slide-eyebrow">VAKA 02 · PERVANE</div>
-              Pervane devrinde (1X f_p) titreşim var. Motor devri sabit tutularak <strong>gaz/tork %30'dan %90'a</strong> çıkarıldığında <strong>EKSENEL 1X f_p genliği 3 kat artıyor</strong>. Kütle balansı mı, hatve hatası mı?
-            </div>
-            <div><button type="button" class="btn primary" data-quiz-reveal="q2-ans">Tanıyı Göster</button></div>
-            <div id="q2-ans" class="quiz-ans"><strong>Tanı: Aerodinamik Pal Hatve (Pitch / Track) Hatası!</strong> Kütle dengesizliği radyaldir ve sadece RPM²'ye bağlıdır (torktan etkilenmez). Eksenel 1X'in torkla büyümesi paller arası itki farkını kesin kanıtlar.</div>
+            <div><div class="slide-eyebrow">Vaka 2 · Pervane</div>
+              Pervane devrinde (1X f<sub>p</sub>) titreşim var. Devir sabitken güç %30’dan %90’a çıkarıldığında <strong>eksenel 1X f<sub>p</sub> genliği üç katına çıkıyor</strong>. Kütle balansızlığı mı, hatve hatası mı?</div>
+            <div><button type="button" class="btn primary" data-quiz-reveal="q2-ans">Cevabı göster</button></div>
+            <div id="q2-ans" class="quiz-ans"><strong>Aerodinamik hatve hatası.</strong> Kütle balansızlığı radyaldir ve yalnızca devrin karesine bağlıdır; torkla değişmez. Eksenel 1X’in torkla büyümesi paller arasındaki itki farkını gösterir.</div>
           </div>
-
           <div class="quiz-card">
-            <div>
-              <div class="slide-eyebrow">VAKA 03 · REDÜKSİYON DİŞLİ KUTUSU</div>
-              Dişli kutusunda <strong>GMF = 900 Hz</strong> etrafında <strong>850 Hz ve 950 Hz</strong> (Δf = 50 Hz = motor pinyon devri f₁) ile ±100 Hz yan bantları ve yüksek Kurtosis (8.5) ölçüldü. Arıza hangi dişlidedir?
-            </div>
-            <div><button type="button" class="btn primary" data-quiz-reveal="q3-ans">Tanıyı Göster</button></div>
-            <div id="q3-ans" class="quiz-ans"><strong>Tanı: Giriş Pinyon Dişlisinde Çatlak / Kırık Diş!</strong> Yan bant aralığı Δf = 50 Hz = f₁ olduğu için arıza çıkış çarkında (f₂) değil <strong>pinyondadır</strong>. Yüksek Kurtosis her turda tekrarlayan lokal darbeyi doğrular.</div>
+            <div><div class="slide-eyebrow">Vaka 3 · Redüksiyon dişli kutusu</div>
+              Krank 3000 RPM (50 Hz). <strong>GMF = 29 × 50 = 1450 Hz</strong> çevresinde <strong>1400 ve 1500 Hz</strong> (Δf = 50 Hz) ile ±100 Hz yan bantları ve yüksek kurtosis (8.5) ölçülüyor. Arıza hangi dişlide?</div>
+            <div><button type="button" class="btn primary" data-quiz-reveal="q3-ans">Cevabı göster</button></div>
+            <div id="q3-ans" class="quiz-ans"><strong>Krank dişlisinde (29 diş) çatlak veya kırık diş.</strong> Δf = 50 Hz krank devrine eşittir. Ara dişlide olsaydı Δf = 50·29/31 = 46.8 Hz, pervane dişlisinde Δf = 50·29/49 = 29.6 Hz olurdu. Yüksek kurtosis her turda tekrarlayan yerel darbeyi doğrular.</div>
           </div>
-
           <div class="quiz-card">
-            <div>
-              <div class="slide-eyebrow">VAKA 04 · RULMAN &amp; ZARF</div>
-              Standart FFT'de 1X normal, genel RMS yeşil (1.9 mm/s). Ancak 2–5 kHz bandından alınan <strong>Hilbert Zarfında 218 Hz piki ve yanında ±40 Hz (1X) yan bantları</strong> görülüyor. Arıza nerededir?
-            </div>
-            <div><button type="button" class="btn primary" data-quiz-reveal="q4-ans">Tanıyı Göster</button></div>
-            <div id="q4-ans" class="quiz-ans"><strong>Tanı: Rulman İç Bilezik Çukurcuklanması (BPFI)!</strong> İç bilezik mille birlikte döndüğü için hasar her turda (40 Hz = 1X) radyal yük bölgesine girip çıkar ve BPFI etrafında ±1X genlik modülasyon yan bantları doğurur.</div>
+            <div><div class="slide-eyebrow">Vaka 4 · Rulman</div>
+              Standart FFT’de 1X normal, genel RMS 1.9 mm/s. 2–5 kHz bandından alınan <strong>zarf spektrumunda 218 Hz tepe ve ±40 Hz (1X) yan bantları</strong> görülüyor. Arıza nerede?</div>
+            <div><button type="button" class="btn primary" data-quiz-reveal="q4-ans">Cevabı göster</button></div>
+            <div id="q4-ans" class="quiz-ans"><strong>Rulman iç bileziğinde hasar (BPFI).</strong> İç bilezik milde döndüğü için hasar her turda yük bölgesine girip çıkar; bu da BPFI çevresinde ±1X genlik modülasyonu yan bantları oluşturur.</div>
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ==================== 19 · TEŞEKKÜRLER ==================== -->
+    <section class="slide cover" id="slide-19">
+      <div class="cover-band"></div>
+      <div class="cover-inner">
+        <h1 class="thanks-title">Teşekkür ederim</h1>
+        <div class="cover-rule"></div>
+        <p class="cover-sub" style="margin-top:0;">Sorular ve tartışma</p>
+      </div>
+      <div class="cover-foot"><span>Pistonlu Uçak Motorlarında Titreşimle Arıza Tespiti</span><span>Pistonlu Motorlar Ekibi</span></div>
     </section>
 
   </main>
 </div>
 
-<!-- ==================== SLIDE OVERVIEW MODAL ==================== -->
-<div id="overview-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Slayt Genel Bakış">
+<!-- Navigation (fades in on hover) -->
+<div class="nav-dock">
+  <button type="button" id="btn-grid" title="Tüm slaytlar (G)">Slaytlar</button>
+  <button type="button" id="btn-prev" title="Önceki (←)">‹</button>
+  <span id="slide-counter" class="nav-count">1 / 19</span>
+  <button type="button" id="btn-next" title="Sonraki (→)">›</button>
+  <button type="button" id="btn-play" title="Animasyonu durdur / başlat (Boşluk)">Durdur</button>
+  <button type="button" id="btn-full" title="Tam ekran (F)">Tam ekran</button>
+</div>
+
+<div id="overview-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Slaytlar">
   <div class="modal-panel">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <div>
-        <div class="slide-eyebrow" style="margin:0;">SUNUM HARİTASI (16 MODÜL)</div>
-        <h2 style="margin:4px 0 0; font-size:20px;">Tüm Slaytlar — Kısayollar: ←/→ Gezin · Boşluk Duraklat · F Tam Ekran · T Projektör</h2>
-      </div>
-      <button type="button" id="btn-close-overview" class="btn">✕ Kapat (Esc)</button>
+      <h2 style="margin:0; font-size:22px; font-weight:600;">Slaytlar</h2>
+      <button type="button" id="btn-close-overview" class="btn">Kapat (Esc)</button>
     </div>
     <div id="overview-grid" class="overview-grid"></div>
   </div>
 </div>
 
-<!-- ==================== 100% OFFLINE 3D WebGL + DSP SCRIPTS (WORKS VIA file://) ==================== -->
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
 <script src="js/dsp.js"></script>
@@ -900,6 +732,7 @@
 <script src="js/slides-part1.js"></script>
 <script src="js/slides-part2.js"></script>
 <script src="js/slides-part3.js"></script>
+<script src="js/slides-part4.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

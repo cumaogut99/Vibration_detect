@@ -1,31 +1,46 @@
-# Pistonlu Havacılık Motorlarında Titreşimle Arıza Tespiti — 3B Etkileşimli Eğitim Sunumu
+# Pistonlu Uçak Motorlarında Titreşimle Arıza Tespiti — Etkileşimli Eğitim Sunumu
 
-Pistonlu motorlar mühendislik ekibi için hazırlanmış, **%100 çevrimdışı (offline) çalışan**, projektör okunabilirliğine sahip geniş tipografili, **gerçekçi 3B WebGL PBR mekanik animasyonlar** (`vendor/three.min.js` yerelde gömülü) ve gerçek zamanlı sinyal işleme (Radix-2 FFT & Hilbert Zarf Demodülasyonu) içeren **16 slaytlık** etkileşimli eğitim paketidir.
+Pistonlu motorlar ekibi için hazırlanmış, tamamen çevrimdışı çalışan 19 slaytlık eğitim sunumu. Slaytlar 16:9 sabit sayfa düzenindedir ve ekrana göre ölçeklenir. 3B sahneler Three.js (`vendor/three.min.js`, yerel) ile, spektrum ve zarf hesapları tarayıcıda gerçek zamanlı yapılır.
 
-## Başka Bilgisayarda Çalıştırma (Sıfır Kurulum!)
+## Çalıştırma
 
-- **JavaScript kurulu olması gerekir mi?** **Hayır!** JavaScript ayrıca kurulan bir yazılım değildir; Chrome, Edge, Firefox ve Safari tarayıcılarının içinde zaten yerleşik olarak çalışır.
-- Three.js 3B motoru da `vendor/` klasöründe yerelde bulunduğu için **internet, Python, Node.js veya yerel sunucu gerekmez**.
-- Klasörün tamamını kopyalayıp `index.html` dosyasına **çift tıklayarak** doğrudan tarayıcıda açabilirsiniz.
-- **Kısayollar:** `←` / `→` Slayt değiştir · `Boşluk` Oynat/Duraklat · `F` Tam ekran · `T` Koyu/Açık Projektör teması · `G` 16 Slayt haritası · `Ctrl + P` PDF çıktı.
+- Kurulum gerekmez. Klasörü kopyalayıp `index.html` dosyasını Chrome, Edge veya Firefox ile açın.
+- İnternet, Python, Node.js veya yerel sunucu gerekmez.
+- **Kısayollar:** `←` / `→` (veya PageUp / PageDown) slayt değiştir · `Home` / `End` ilk / son slayt · `Boşluk` animasyonu durdur / oynat · `F` tam ekran · `G` slayt listesi · `Ctrl + P` PDF çıktı.
+- Gezinme düğmeleri fare ekranın alt kenarına götürüldüğünde görünür.
 
-## 16 Slaytlık Eğitim İçeriği
+## İçerik
 
 | Slayt | Konu |
 |---|---|
-| **01** | 3B Güç Aktarma Hattı Genel Bakış (4-Silindir Motor + TVD + PSRU + 3-Palli Karbon Pervane) |
-| **02** | **Kritik Kavram Ayrımı:** Titreşim Dayanım Testi (Sebep) vs. Titreşimle Arıza Tespiti (Stetoskop) |
-| **03** | **Canlı Kanıt:** Genel RMS Yeşilken Zarf Spektrumuyla Gizli Rulman Arızasını Yakalama |
-| **04** | **3B F-16 9g vs. Motor 80g Fiziği:** 0 Hz sürekli manevra vs. yüksek frekanslı mikro-salınım ($x = a/(2\pi f)^2$) |
-| **05** | Temel Sinyal İşleme Laboratuvarı (3B helezon yaylı test kütlesi, 3 frekans, AM yan bant, Zarf) |
-| **06** | Pistonlu Motor (1/3): 3B 4 Silindirli Motor — 0.5X Tekleme (Misfire), 6–12 kHz Vuruntu (Knock), 1X Balans |
-| **07** | Pistonlu Motor (2/3): 3B Piston Slap, Kaymalı Yatak Boşluğu & 0.44X Oil Whirl + Orbit |
-| **08** | Pistonlu Motor (3/3): 3B Supap/Kam (0.5X), Helezon Yaylar, Burulma Damperi (TVD) & Yırtık Motor Takozu |
-| **09** | Redüksiyon Dişli Kutusu (PSRU): 3B Involüt Dişliler, GMF, Kırık Diş Yan Bantları, Eksantriklik, Gear Hammer |
-| **10** | Rulmanlar & Hilbert Zarf Analizi: 3B İçbükey Kanallı Rulman Kesiti — BPFO, BPFI (±1X), BSF, FTF & 4 Evre |
-| **11** | Pervane & İtki Sistemi: 3B Karbon Pervane — Kütle Balansı (Radyal) vs. Hatve Hatası (Eksenel + Tork Testi) |
-| **12** | Yardımcı Ekipmanlar: 3B Çift Çarklı Turboşarj, Kavitasyon Pompası & Alternatör/Kayış |
-| **13** | Eksiksiz Arıza Teşhis Matrisi: 29 Arıza Tipi (Filtrelenebilir Başucu Referansı) |
-| **14** | 3B Sensör Yerleşim Haritası (S1–S6 Konumlar, Montaj & Bant Genişliği) |
-| **15** | 5 Adımlı Sistematik Teşhis Akışı & Sensör Montaj Bant Genişliği Kıyaslaması |
-| **16** | Test Hücresi Vaka Sınavı (4 Etkileşimli Mühendislik Vakası) |
+| 01 | Kapak |
+| 02 | Titreşim dayanım testi ile titreşimle arıza tespiti arasındaki fark |
+| 03 | Genel RMS normalken zarf spektrumunda rulman hasarı |
+| 04 | İvme, hız ve yer değiştirme: frekans değişirken hangisi sabit kalır (x = a/(2πf)²) |
+| 05 | Zaman sinyali, FFT, yan bantlar ve zarf (tek eksende hareket eden yaylı kütle, her tahrik frekansı ayrı açılıp kapatılabilir) |
+| 06 | Motor 1/3: ateşleme, tekleme (0.5X), vuruntu, krank balansı |
+| 07 | Motor 2/3: piston etek çarpması, yatak boşluğu, yağ filmi girdabı |
+| 08 | Motor 3/3: supap / kam mekanizması, burulma titreşimi (TVD), motor takozu |
+| 09 | Redüksiyon dişli kutusu: krank 29 diş → ara dişli 31 diş → pervane 49 diş (i = 49/29), GMF ve yan bantlar |
+| 10 | Rulman arıza frekansları (BPFO, BPFI, BSF, FTF) ve zarf analizi |
+| 11 | Pervane: kütle balansızlığı (radyal) ile hatve hatası (eksenel) ayrımı |
+| 12 | Yardımcı ekipmanlar: turboşarj, pompa kavitasyonu, kayış / alternatör |
+| 13 | Titreşimle çatlak tespiti: doğal frekans kayması ve dönen şaftta nefes alan çatlak (2X) |
+| 14 | Arıza teşhis matrisi (filtrelenebilir) |
+| 15 | Sensör yerleşimi: eksenel ve açısal titreşimin ayrı ölçülmesi, takometre dişlisi motor ile redüktör arasında |
+| 16 | Beş adımlı teşhis akışı ve montaj tipine göre bant genişliği |
+| 17 | Zorluklar ve sınırlar: elektrik motorlu makinelerle karşılaştırma, bilerek arızalandırılmış parçalarla bilgi birikimi |
+| 18 | Vaka çalışmaları |
+| 19 | Teşekkür |
+
+Motor su soğutmalıdır (silindir gömleği, su ceketi); hava soğutma kanatçığı yoktur. Zaman alanı grafikleri osiloskop taraması gibi soldan sağa akar.
+
+## Dosyalar
+
+- `index.html` — slaytlar
+- `css/styles.css` — sunum düzeni
+- `js/app.js` — gezinme, ölçekleme, altbilgi
+- `js/dsp.js` — FFT, Hilbert zarfı, akan sinyal yardımcıları
+- `js/plots.js` — grafikler
+- `js/engine3d.js`, `js/mech3d.js` — 3B sahne ve mekanik parçalar
+- `js/slides-part1.js` … `js/slides-part4.js` — slayt etkileşimleri

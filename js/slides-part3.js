@@ -137,18 +137,19 @@
       this.parts = { turboGrp, impellerWrap, rotor, compWheel, turbWheel, surgeRing, airStreaks, bushes, oilFilm, unbalMark, pumpGrp, pumpWheel, bubbles, pops, beltGrp, belt, p1, p2, fan, R1, R2, nV, rEye, Rimp };
 
       const notes = {
-        turbo_unbal: 'Turboşarj Balanssızlığı: 60.000–150.000 RPM (1.000–2.500 Hz) aralığında döner! Motor 1X\'inden 20–40 kat yüksek frekansta keskin 1X_turbo piki verir. Yüksek bant genişlikli saplama (stud) montajlı sensör şarttır.',
-        turbo_whirl: 'Turboşarj Yağ Girdabı (Sub-synchronous Oil Whirl): Tam yüzer (full-floating) kaymalı yatakta 0.42X–0.48X_turbo frekansında (ve bazen iç/dış yağ filmi 0.2X–0.3X) çok tehlikeli alt-senkron titreşim.',
-        turbo_surge: 'Kompresör Surge / Stall: Hava akışının kompresörde ters dönmesiyle 5–25 Hz aralığında şiddetli düşük frekanslı eksenel darbe ve geniş bantlı aerodinamik gürültü oluşur.',
-        pump_cav:    'Yağ / Yakıt / Soğutma Pompası Kavitasyonu: Emme hattı basıncı buharlaşma basıncının altına düşerse mikro kabarcıklar çökerek yüksek frekansta (2–20 kHz) rastgele darbeler üretir → Spektrumda "gürültü halısının kalkması" (raised noise floor)!',
-        belt_alt:    'Alternatör & Kayış/Dişli Tahrik: Kayış ekseni kaçıklığı ve aşınmada kayış geçiş frekansı f_belt = (π·D·f_r)/L ve harmonikleri; alternatör elektriksel/stator arızasında 2×f_elec görülür.'
+        turbo_unbal: 'Turboşarj balanssızlığı: Rotor 60 000–150 000 RPM (1–2.5 kHz) hızında döner; motor 1X\'inin 20–40 katında keskin bir 1X_turbo piki verir. Geniş bantlı, saplama montajlı sensör gerekir.',
+        turbo_whirl: 'Turboşarj yağ girdabı: Yüzer kaymalı yatakta 0.42X–0.48X_turbo bölgesinde alt-senkron titreşim oluşur.',
+        turbo_surge: 'Kompresör surge / stall: Akış kompresörde geri döndüğünde 5–25 Hz aralığında düşük frekanslı eksenel darbeler ve geniş bantlı gürültü görülür.',
+        pump_cav:    'Pompa kavitasyonu: Emme basıncı buhar basıncının altına inerse kabarcıklar çökerek 2–20 kHz bölgesinde rastgele darbeler üretir; spektrumda gürültü tabanı yükselir.',
+        belt_alt:    'Alternatör ve kayış tahriki: Kayış aşınması veya kaçıklıkta kayış frekansı f_belt = π·D·f_r / L ve harmonikleri; alternatör stator arızasında 2×f_elec görülür.'
       };
+      const setNote = () => { const el = document.getElementById('s12a-note'); if (el) el.textContent = notes[this.mode] || ''; };
+      setNote();
       document.querySelectorAll('[data-s12a-mode]').forEach(btn => {
         btn.addEventListener('click', () => {
           this.mode = btn.getAttribute('data-s12a-mode');
           document.querySelectorAll('[data-s12a-mode]').forEach(b => b.classList.toggle('active', b === btn));
-          const el = document.getElementById('s12a-note');
-          if (el) el.textContent = notes[this.mode] || '';
+          setNote();
         });
       });
     },
@@ -226,38 +227,45 @@
         Vib3D.mount('three-s12a', this.view);
       }
 
-      const N = 1024, fs = 8192, sig = new Float64Array(N), rand = VibDSP.prng(1010), fTurbo = 1600, ph = t * 1.5;
-      for (let i = 0; i < N; i++) {
-        const ti = i / fs;
-        let val = 0.22 * Math.sin(2 * Math.PI * 100 * ti) + 0.1 * VibDSP.gauss(rand);
-        if (mode === 'turbo_unbal') val += 2.1 * Math.sin(2 * Math.PI * fTurbo * ti + ph) + 0.4 * Math.sin(4 * Math.PI * fTurbo * ti);
-        else if (mode === 'turbo_whirl') val += 1.0 * Math.sin(2 * Math.PI * fTurbo * ti + ph) + 2.2 * Math.sin(2 * Math.PI * (0.44 * fTurbo) * ti + ph) + 0.45 * Math.sin(2 * Math.PI * (0.88 * fTurbo) * ti);
-        else if (mode === 'turbo_surge') { const burst = 0.5 + 0.5 * Math.sin(2 * Math.PI * 16 * ti + ph); val += 2.3 * Math.sin(2 * Math.PI * 16 * ti + ph) + burst * 1.15 * VibDSP.gauss(rand); }
-        else if (mode === 'pump_cav') { val += 0.9 * Math.sin(2 * Math.PI * 320 * ti + ph) + 0.5 * Math.sin(2 * Math.PI * 640 * ti) + Math.sin(2 * Math.PI * (2200 + 1400 * rand()) * ti) * (rand() > 0.45 ? 1.35 : 0.4) + 0.75 * VibDSP.gauss(rand); }
-        else if (mode === 'belt_alt') val += 1.1 * Math.sin(2 * Math.PI * 28 * ti + ph) + 0.85 * Math.sin(2 * Math.PI * 56 * ti) + 0.6 * Math.sin(2 * Math.PI * 84 * ti) + 1.45 * Math.sin(2 * Math.PI * 480 * ti);
-        sig[i] = val;
-      }
+      const N = 1024, fs = 8192, fTurbo = 1600;
+      const gen = k => {
+        const ti = k / fs, g = VibDSP.noiseAt(k, 1010);
+        let val = 0.22 * Math.sin(2 * Math.PI * 100 * ti) + 0.1 * g;
+        if (mode === 'turbo_unbal') val += 2.1 * Math.sin(2 * Math.PI * fTurbo * ti) + 0.4 * Math.sin(4 * Math.PI * fTurbo * ti);
+        else if (mode === 'turbo_whirl') val += 1.0 * Math.sin(2 * Math.PI * fTurbo * ti) + 2.2 * Math.sin(2 * Math.PI * (0.44 * fTurbo) * ti) + 0.45 * Math.sin(2 * Math.PI * (0.88 * fTurbo) * ti);
+        else if (mode === 'turbo_surge') { const burst = 0.5 + 0.5 * Math.sin(2 * Math.PI * 16 * ti); val += 2.3 * Math.sin(2 * Math.PI * 16 * ti) + burst * 1.15 * VibDSP.noiseAt(k, 1011); }
+        else if (mode === 'pump_cav') {
+          const blk = Math.floor(k / 24), u = VibDSP.uniformAt(blk, 1012), fb = 2200 + 1400 * VibDSP.uniformAt(blk, 1013);
+          val += 0.9 * Math.sin(2 * Math.PI * 320 * ti) + 0.5 * Math.sin(2 * Math.PI * 640 * ti) + Math.sin(2 * Math.PI * fb * ti) * (u > 0.45 ? 1.35 : 0.4) + 0.75 * VibDSP.noiseAt(k, 1014);
+        }
+        else if (mode === 'belt_alt') val += 1.1 * Math.sin(2 * Math.PI * 28 * ti) + 0.85 * Math.sin(2 * Math.PI * 56 * ti) + 0.6 * Math.sin(2 * Math.PI * 84 * ti) + 1.45 * Math.sin(2 * Math.PI * 480 * ti);
+        return val;
+      };
+      const L = mode === 'turbo_surge' ? 900 : 280;
+      const sw = VibDSP.sweep(gen, L, t, mode === 'turbo_surge' ? 4.0 : 3.0);
+      const sig = VibDSP.record(gen, N, sw.k);
 
       const spec = VibDSP.spectrum(sig, fs);
       const fMax = (mode === 'turbo_surge') ? 800 : (mode === 'belt_alt' ? 750 : 3800);
       const markers = [];
-      if (mode === 'turbo_unbal') markers.push({ freq: fTurbo, label: '1X Turbo (96k RPM)', color: theme.red });
-      if (mode === 'turbo_whirl') markers.push({ freq: 0.44 * fTurbo, label: '0.44X OIL WHIRL!', color: theme.red }, { freq: fTurbo, label: '1X Turbo', color: theme.cyan });
-      if (mode === 'turbo_surge') markers.push({ freq: 16, label: '16 Hz SURGE DARBESİ!', color: theme.red });
-      if (mode === 'pump_cav') markers.push({ freq: 320, label: 'VPF (Kanat)', color: theme.cyan }, { freq: 2700, label: 'Kavitasyon Halısı (2–4+ kHz)', color: theme.red });
+      if (mode === 'turbo_unbal') markers.push({ freq: fTurbo, label: '1X turbo (96k RPM)', color: theme.red });
+      if (mode === 'turbo_whirl') markers.push({ freq: 0.44 * fTurbo, label: '0.44X yağ girdabı', color: theme.red }, { freq: fTurbo, label: '1X turbo', color: theme.cyan });
+      if (mode === 'turbo_surge') markers.push({ freq: 16, label: '16 Hz surge', color: theme.red });
+      if (mode === 'pump_cav') markers.push({ freq: 320, label: 'VPF (kanat)', color: theme.cyan }, { freq: 2700, label: 'Kavitasyon bandı (2–4 kHz)', color: theme.red });
       if (mode === 'belt_alt') markers.push({ freq: 28, label: '1×f_belt', color: theme.amber }, { freq: 56, label: '2×f_belt', color: theme.amber }, { freq: 480, label: 'Alternatör 2×f_elec', color: theme.red });
 
-      VibPlots.drawWaveform(document.getElementById('cv-s12a-time'), sig.subarray(0, mode === 'turbo_surge' ? 900 : 280), {
-        title: 'Zaman Sinyali — Yardımcı Ekipman',
-        xMax: ((mode === 'turbo_surge' ? 900 : 280) / fs) * 1000, xUnit: 'ms', color: theme.cyan
+      VibPlots.drawWaveform(document.getElementById('cv-s12a-time'), sw.disp, {
+        title: 'Zaman sinyali',
+        sweep: sw.sweep,
+        xMax: (L / fs) * 1000, xUnit: 'ms', color: theme.cyan
       });
       VibPlots.drawSpectrum(document.getElementById('cv-s12a-fft'), spec.freqs, spec.mags, {
-        title: 'Geniş Bant FFT Spektrumu (Yüksek Frekans Kapasiteli)',
+        title: 'Geniş bant FFT spektrumu',
         fMax, xUnit: 'Hz',
         color: mode === 'pump_cav' ? theme.amber : theme.cyan,
         fillColor: mode === 'pump_cav' ? theme.amberFill : theme.cyanFill,
         band: mode === 'pump_cav' ? [1800, 3800] : null,
-        bandLabel: mode === 'pump_cav' ? 'Yükselen Gürültü Tabanı (Kavitasyon)' : null,
+        bandLabel: mode === 'pump_cav' ? 'Yükselen gürültü tabanı' : null,
         markers
       });
     }
@@ -276,21 +284,21 @@
     { sub: 'motor', tag: 'hf', name: 'Piston Pimi / Biyel Küçük Uç Boşluğu', freq: '1X harmonikleri + TDC/BDC çift darbe', dir: 'Radyal', method: 'Krank Açısı Zaman Dalgası + Kurtosis', tip: 'Hem TDC hem BDC\'de çift vuruş (double knock) karakteristiği verir; yük azaldığında belirginleşebilir.' },
     { sub: 'motor', tag: '0.5x', name: 'Ana / Biyel Kaymalı Yatak Aşınması & Boşluğu', freq: '0.5X, 1X, 1.5X, 2X, 3X... (harmonik tarağı)', dir: 'Radyal', method: 'Zaman Dalgası + Harmonik Tarağı + Yağ Analizi', tip: 'Aşırı boşlukta yük terslenirken vuruntu oluşur; 0.5X bazlı geniş harmonik ailesi ve artan darbe gürültüsü görülür.' },
     { sub: 'motor', tag: '0.5x', name: 'Yağ Filmi Girdabı (Oil Whirl / Whip)', freq: '0.42X – 0.48X (alt-senkron)', dir: 'Radyal (X-Y)', method: 'Mil Yörüngesi (Orbit) + FFT', tip: 'Kesinlikle 0.50X değil 0.42–0.48X aralığındadır! Orbit grafiğinde iç içe çift döngü görünür.' },
-    { sub: 'motor', tag: '0.5x', name: 'Supap Mekanizması (Boşluk, Kırık Yay, Kam)', freq: '0.5X (kam hızı) + 2–10 kHz oturma darbeleri', dir: 'Dikey (Silindir Kapağı)', method: 'Krank Açısı Senkron Zarf (Emme/Egzoz Penceresi)', tip: 'Darbeler krank açısında ateşleme TDC\'sine değil, tam olarak emme/egzoz supap kapanma açılarına kilitlidir!' },
+    { sub: 'motor', tag: '0.5x', name: 'Supap Mekanizması (Boşluk, Kırık Yay, Kam)', freq: '0.5X (kam hızı) + 2–10 kHz oturma darbeleri', dir: 'Dikey (Silindir Kapağı)', method: 'Krank Açısı Senkron Zarf (Emme/Egzoz Penceresi)', tip: 'Darbeler krank açısında ateşleme TDC\'sine değil, tam olarak emme/egzoz supap kapanma açılarına kilitlidir.' },
     { sub: 'motor', tag: '2x', name: 'Burulma Titreşimi & Damper (TVD) Arızası', freq: 'Ateşleme orderı (1.5X, 2X, 3X) = f_torsional', dir: 'Burulma (Açısal)', method: 'Encoder / Dişli Manyetik Pickup (IAS)', tip: 'Gövde ivmeölçerinde zayıf kalabilir; krank açısındaki anlık hız salınımı ve dişli kutusu takırdamasıyla kesinleşir.' },
     { sub: 'motor', tag: '0.5x', name: 'Motor Takozu (Mount) Yırtılması & Gevşeklik', freq: '1X, 2X, 3X... + 0.5X, 1.5X alt-harmonikler', dir: 'Radyal / Dikey', method: 'Zaman Dalgası (Kesilmiş Sinüs) + Takoz Öncesi/Sonrası Oran', tip: 'Elastomer sertleştiğinde veya koptuğunda izolasyon bozulur; takozun gövde tarafındaki titreşim hızla artar.' },
-    { sub: 'disli', tag: 'gmf', name: 'Çatlak / Kırık Diş (Lokal Diş Hasarı)', freq: 'GMF ± k·f_hatalı (geniş düz yan bantlar)', dir: 'Radyal & Teğetsel', method: 'TSA (Time Sync. Averaging) + Rezidüel Kurtosis / FM4', tip: 'Zaman dalgasında her turda 1 keskin darbe görülür; yan bant aralığı (Δf) arızanın pinyonda mı (f₁) çarkta mı (f₂) olduğunu söyler!' },
+    { sub: 'disli', tag: 'gmf', name: 'Çatlak / Kırık Diş (Lokal Diş Hasarı)', freq: 'GMF ± k·f_hatalı (geniş düz yan bantlar)', dir: 'Radyal & Teğetsel', method: 'TSA (Time Sync. Averaging) + Rezidüel Kurtosis / FM4', tip: 'Zaman dalgasında her turda 1 keskin darbe görülür; yan bant aralığı (Δf) arızanın pinyonda mı (f₁) çarkta mı (f₂) olduğunu gösterir.' },
     { sub: 'disli', tag: 'gmf', name: 'Dişli Eksantrikliği / Salgı / Aşırı Boşluk', freq: 'GMF ± 1·f_hatalı (±2·f_hatalı) + f_hatalı', dir: 'Radyal', method: 'Yüksek Çözünürlüklü Zoom-FFT', tip: 'Kırık diş gibi geniş yan bant ailesi değil, GMF\'nin hemen yanında 1–2 güçlü simetrik yan bant üretir.' },
     { sub: 'disli', tag: 'gmf', name: 'Üniform Diş Aşınması / Yüzey Pittingi', freq: '2×GMF ve 3×GMF yükselir + Dişli Doğal Frekansı', dir: 'Radyal', method: 'FFT Trend İzleme (2×GMF / 1×GMF oranı)', tip: '1×GMF normal kalırken 2×GMF ve 3×GMF\'nin hızla büyümesi involüt diş profilinin aşındığını gösterir.' },
     { sub: 'disli', tag: 'axial', name: 'Dişli Eksen Kaçıklığı (Gear Misalignment)', freq: '2×GMF baskın + Yüksek Eksenel 1X & 2X', dir: 'Eksenel + Radyal', method: 'Eksenel/Radyal FFT + 180° Faz Testi', tip: 'Paralel kaçıklık radyal 2X, açısal kaçıklık yüksek eksenel 1X–2X ve kaplin karşısında 180° faz farkı verir.' },
     { sub: 'disli', tag: 'gmf', name: 'Avcı Diş Frekansı (Hunting Tooth — f_HT)', freq: 'f_HT = GMF·gcd(Z₁,Z₂)/(Z₁·Z₂) (çok düşük Hz)', dir: 'Radyal', method: 'Uzun Süreli Zaman Dalgası / Vuru (Beat) Analizi', tip: 'Hem pinyonda hem çarkta aynı anda lokal hasar varsa iki hasarlı diş buluştuğunda periyodik vuruş oluşur.' },
-    { sub: 'disli', tag: 'hf', name: 'Gear Hammer / Boşluk Takırtısı (Tork Terslenmesi)', freq: 'Ateşleme frekansında (f_fire) geniş bant darbe treni', dir: 'Radyal / Gövde', method: 'Zarf Analizi + Yük Artırma Testi', tip: 'Rölantide/düşük yükte çok gürültülüdür; gaz açılıp sürekli tork binince ANİDEN KESİLİR (gerçek diş hasarında yükle artar!).' },
-    { sub: 'rulman', tag: 'env', name: 'Rulman Dış Bilezik Hasarı (BPFO)', freq: 'BPFO ve 2×, 3× katları (yan bantsız)', dir: 'Radyal (Yük Bölgesi)', method: 'Hilbert Zarf (Envelope) Spektrumu', tip: 'Dış bilezik sabit olduğu için hasar hep yük bölgesindedir → temiz BPFO harmonikleri, 1X yan bandı YOKTUR.' },
-    { sub: 'rulman', tag: 'env', name: 'Rulman İç Bilezik Hasarı (BPFI)', freq: 'BPFI ± k·f_r (1X yan bantlı!)', dir: 'Radyal', method: 'Hilbert Zarf (Envelope) Spektrumu', tip: 'İç bilezik döndüğünden hasar her turda yük bölgesine girip çıkar → BPFI etrafında belirgin ±1X yan bantları!' },
+    { sub: 'disli', tag: 'hf', name: 'Gear Hammer / Boşluk Takırtısı (Tork Terslenmesi)', freq: 'Ateşleme frekansında (f_fire) geniş bant darbe treni', dir: 'Radyal / Gövde', method: 'Zarf Analizi + Yük Artırma Testi', tip: 'Rölantide/düşük yükte çok gürültülüdür; gaz açılıp sürekli tork binince aniden kesilir (gerçek diş hasarında yükle artar).' },
+    { sub: 'rulman', tag: 'env', name: 'Rulman Dış Bilezik Hasarı (BPFO)', freq: 'BPFO ve 2×, 3× katları (yan bantsız)', dir: 'Radyal (Yük Bölgesi)', method: 'Hilbert Zarf (Envelope) Spektrumu', tip: 'Dış bilezik sabit olduğu için hasar hep yük bölgesindedir → temiz BPFO harmonikleri, 1X yan bandı yoktur.' },
+    { sub: 'rulman', tag: 'env', name: 'Rulman İç Bilezik Hasarı (BPFI)', freq: 'BPFI ± k·f_r (1X yan bantlı)', dir: 'Radyal', method: 'Hilbert Zarf (Envelope) Spektrumu', tip: 'İç bilezik döndüğünden hasar her turda yük bölgesine girip çıkar → BPFI etrafında belirgin ±1X yan bantları.' },
     { sub: 'rulman', tag: 'env', name: 'Yuvarlanma Elemanı / Bilya Hasarı (BSF)', freq: '2×BSF ± FTF yan bantları', dir: 'Radyal', method: 'Hilbert Zarf (Envelope) Spektrumu', tip: 'Bilya her kendi dönüşünde hem iç hem dış bileziğe çarptığı için genellikle 2×BSF, 1×BSF\'den daha güçlüdür.' },
     { sub: 'rulman', tag: 'env', name: 'Rulman Kafes Hasarı (FTF)', freq: 'FTF (~0.38–0.44X) + BPFO/BSF etrafında ±FTF', dir: 'Radyal', method: 'Zarf Analizi + Oil Whirl Ayrımı', tip: 'Genellikle tek başına değil, ileri evre bilya/bilezik hasarının yanında yan bant olarak belirir.' },
-    { sub: 'pervane', tag: '1x', name: 'Pervane Kütle Dengesizliği (Statik/Dinamik)', freq: '1X f_p (Pervane devri)', dir: 'Radyal (Yatay/Dikey)', method: 'Pervane Takometreli 1X Genlik + Faz Balansı', tip: 'RPM² ile büyür, GAZ/TORK DEĞİŞİMİNDEN BAĞIMSIZDIR. Motor 1X\'inden redüksiyon oranı kadar düşük frekanstadır.' },
-    { sub: 'pervane', tag: 'axial', name: 'Aerodinamik Pal Hatve Farkı (Pitch / Track Error)', freq: '1X f_p (EKSENEL baskın!)', dir: 'Eksenel (Axial)', method: 'Eksenel Sensör + Yük/Gaz Duyarlılık Testi', tip: 'Kütle balansından kesin farkı: Eksenel yönde baskındır ve gaz/tork arttıkça 1X f_p genliği hızla büyür!' },
+    { sub: 'pervane', tag: '1x', name: 'Pervane Kütle Dengesizliği (Statik/Dinamik)', freq: '1X f_p (Pervane devri)', dir: 'Radyal (Yatay/Dikey)', method: 'Pervane Takometreli 1X Genlik + Faz Balansı', tip: 'RPM² ile büyür, gaz/tork değişiminden bağımsızdır. Motor 1X\'inden redüksiyon oranı kadar düşük frekanstadır.' },
+    { sub: 'pervane', tag: 'axial', name: 'Aerodinamik Pal Hatve Farkı (Pitch / Track Error)', freq: '1X f_p (eksenel baskın)', dir: 'Eksenel (Axial)', method: 'Eksenel Sensör + Yük/Gaz Duyarlılık Testi', tip: 'Kütle balansından kesin farkı: Eksenel yönde baskındır ve gaz/tork arttıkça 1X f_p genliği hızla büyür.' },
     { sub: 'pervane', tag: '1x', name: 'Pal Geçiş Etkileşimi (BPF = N_pal × f_p)', freq: 'BPF (3 palli: 3×f_p) ve 2×BPF', dir: 'Eksenel & Radyal', method: 'Order Analizi (Pervane Senkron)', tip: 'Pal ucu ile gövde/kaporta aerodinamik etkileşimi veya pal geometrisi bozulmalarında yükselir.' },
     { sub: 'pervane', tag: '1x', name: 'Pal Çatlağı / Delaminasyon / FOD / Buzlanma', freq: 'Ani 1X f_p & Faz Kayması + 2X f_p', dir: 'Radyal & Eksenel', method: 'Sürekli 1X Faz-Genlik Trendi + Modal Test', tip: 'Buzlanma/FOD anlık balans ve faz sıçraması yapar; yapısal çatlak pal eğilme doğal frekansını düşürür.' },
     { sub: 'pervane', tag: 'axial', name: 'Pervane Göbeği Boşluğu & İtki (Thrust) Rulmanı', freq: '1X, 2X f_p (faz gezmesi) veya Eksenel BPFO/BPFI', dir: 'Eksenel + Radyal', method: 'Faz Kararlılığı + Eksenel Zarf Analizi', tip: 'Hub gevşekliğinde faz açısı sabit durmaz; itki rulmanı hasarı eksenel sensörün zarfında erken yakalanır.' },
@@ -347,40 +355,55 @@
      SLIDE 14: DEDICATED 3D POWERTRAIN SENSOR PLACEMENT MAP (S1–S6)
      ======================================================================== */
   const SENSORS = [
-    { id: 'S1', pos: [-1.85, 1.05, 0.25], label: 'S1: Silindir Bloğu / Kapak', axis: 'Radyal (Yatay) + Dikey', mount: 'Saplama (Stud — M6/10-32) · Bant: 15–20 kHz', targets: 'Detonasyon/Vuruntu (5–15 kHz), Piston Slap (1–8 kHz), Supap Oturma Darbeleri (0.5X).', note: 'Yüksek frekanslı darbe sinyalleri için mıknatıs veya yapışkan ped zayıflatma yapar; mutlaka saplama (stud) montaj yapılmalıdır.' },
-    { id: 'S2', pos: [-1.65, -0.45, 0.85], label: 'S2: Ana Yatak / Karter Yanı', axis: 'Triaxial (X, Y, Z)', mount: 'Saplama veya İnce Epoksi · Bant: 5–10 kHz', targets: 'Krank/Biyel Balanssızlığı (1X), Tekleme (0.5X), Kaymalı Yatak Boşluğu & Oil Whirl (0.44X).', note: 'Yatak kepine en yakın rijit gövde yüzeyi seçilmelidir; ince kapak sacı üzerine takılmamalıdır.' },
-    { id: 'S3', pos: [-0.25, -0.35, 0.72], label: 'S3: Krank Takometre / Encoder (IAS)', axis: 'Açısal Faz (1/rev + Dişli 60-2)', mount: 'Optik / Hall / Endüktif Pickup', targets: 'Faz referansı, Order takibi, Tekleme (IAS), Burulma Titreşimi & TVD Damper Arızası.', note: 'Takometre olmadan Order Analizi, TSA (dişli ortalama) ve dinamik balans (faz açısı) yapılamaz!' },
-    { id: 'S4', pos: [0.85, 1.25, 0.15], label: 'S4: Redüksiyon Dişli Kutusu (PSRU)', axis: 'Triaxial (Radyal + Eksenel)', mount: 'Saplama (Stud) · Bant: 20 kHz', targets: 'GMF ve Yan Bantları (Çatlak diş, eksantriklik, aşınma), Dişli Kutusu Rulmanları (BPFO/BPFI zarf), Gear Hammer.', note: 'Giriş ve çıkış rulman yataklarına en yakın yük taşıyan gövde kaburgasına yerleştirilir.' },
-    { id: 'S5', pos: [1.95, 0.85, 0.25], label: 'S5: Pervane İtki (Thrust) Yatağı', axis: 'Eksenel (Z) + Radyal (Y)', mount: 'Saplama / Rijit Flanj · Bant: 10 kHz', targets: 'Pervane Kütle Balansı (1X f_p Radyal), Hatve Hatası (1X f_p Eksenel), BPF (3×f_p), İtki Rulmanı Zarfı.', note: 'Eksenel eksen mutlaka ölçülmelidir; aksi halde aerodinamik hatve farkı ile kütle dengesizliği karıştırılır.' },
-    { id: 'S6', pos: [-2.65, -1.05, 0.65], label: 'S6: Motor Takozu (Öncesi / Sonrası)', axis: 'Dikey + Yanal', mount: 'Yapıştırıcı / Blok · Bant: 1 kHz', targets: 'Takoz yırtılması/sertleşmesi, yapısal gevşeklik, şasiye geçen titreşim iletim oranı (Transmissibility).', note: 'Takozun motor tarafı ile uçak gövdesi tarafı karşılaştırılarak izolasyon performansı doğrulanır.' }
+    { id: 'S2', label: 'S2 · Ana yatak / karter yanı', axis: 'Üç eksenli (X, Y, Z)', mount: 'Saplama veya ince epoksi · 5–10 kHz', targets: 'Krank/biyel balansızlığı (1X), tekleme (0.5X), kaymalı yatak boşluğu, yağ filmi girdabı (0.44X).', note: 'Yatak kepine en yakın rijit gövde yüzeyi seçilir; ince sac kapakların üzerine bağlanmaz.' },
+    { id: 'S3', label: 'S3 · Takometre dişlisi ve pickup (açısal)', axis: 'Açısal konum ve anlık açısal hız (IAS)', mount: 'Endüktif / Hall pickup · dişli motor ile redüktör arasındaki şaftta', targets: 'Faz referansı, order takibi, silindir bazında tekleme (IAS), burulma titreşimi ve TVD arızası.', note: 'Açısal titreşim ivmeölçerle ölçülemez: her diş geçişinin süresinden anlık hız hesaplanır. Dişli redüktörden önce olduğu için krank tarafının burulmasını doğrudan görür; order analizi, TSA ve balans fazı da bu referansa dayanır.' },
+    { id: 'S4', label: 'S4 · Redüksiyon dişli kutusu', axis: 'Radyal + eksenel (şafta paralel eksen ayrıca kaydedilir)', mount: 'Saplama · 20 kHz', targets: 'GMF = 29·f_k ve yan bantları (çatlak diş, eksantriklik, aşınma), dişli kutusu rulmanları (zarf), diş vuruntusu; eksenel kanalda pervane hatve hatası ve itki rulmanı.', note: 'Eksenel kanal pervane şaftı ekseni boyunca bağlanır. Kütle balansızlığı radyal kanalda, hatve hatası ve itki yükü eksenel kanalda görünür; iki kanal karıştırılmamalıdır.' },
+    { id: 'S6', label: 'S6 · Motor takozu (önce / sonra)', axis: 'Dikey + yanal', mount: 'Yapıştırma blok · 1 kHz', targets: 'Takoz yırtılması veya sertleşmesi, yapısal gevşeklik, gövdeye iletilen titreşim oranı.', note: 'Takozun motor tarafı ile gövde tarafı karşılaştırılarak yalıtım performansı doğrulanır.' }
   ];
 
   Slides.slide14 = {
     activeSensor: 'S4', view: null, parts: null,
     init: function () {
-      const view = Vib3D.createScene({ camPos: [3.4, 3.2, 11.6], target: [-1.0, 0.35, 0], fov: 36, gridY: -1.62 });
+      const view = Vib3D.createScene({ camPos: [2.6, 2.7, 10.6], target: [-0.75, 0.3, 0], fov: 36, gridY: -1.62 });
       const M = Vib3D.mats(), mech = Vib3D.mech;
-      const crankY = -0.35, gbX = 0.42;
-      const eng = mech.inlineEngine({ n: 4, spacing: 1.0, x0: -3.75, rc: 0.38, L: 1.18, bore: 0.34, rPin: 0.115, rMain: 0.14, crankY, crankMin: -4.6, crankMax: gbX + 0.12, cut: false });
+      const crankY = -0.35, gbX = 1.3, tachX = 0.35;
+      const paint = M.castAlu.clone(); paint.color.setHex(0x283038); paint.roughness = 0.62; paint.metalness = 0.35;
+      const eng = mech.inlineEngine({ n: 4, spacing: 1.0, x0: -3.75, rc: 0.38, L: 1.18, bore: 0.34, rPin: 0.115, rMain: 0.14, crankY, crankMin: -4.6, crankMax: gbX + 0.12, cut: false, blockMat: paint });
       view.scene.add(eng.root);
-      // cut:false shows only painted outer surfaces — use a mid-grey casting so the cyan sensors stand out
-      const paint = M.castAlu.clone(); paint.color.setHex(0x4e5762); paint.roughness = 0.62;
       eng.root.traverse(o => { if (o.isMesh && o.material === M.castAlu) o.material = paint; });
       const fly = mech.gear(64, 0.022, 0.10, { material: M.darkSteel, holes: 6, boreR: 0.14 });
       const flyW = new THREE.Group(); flyW.rotation.y = Math.PI / 2; flyW.position.set(-4.5, crankY, 0); flyW.add(fly);
       view.scene.add(flyW);
-      const psru = mech.psru({ z1: 17, z2: 34, m: 0.068, width: 0.30, cut: false });
-      psru.group.position.set(gbX, crankY, 0);
-      view.scene.add(psru.group);
-      const shaftY = crankY + psru.a;
-      const nose = mech.cylX(0.30, 0.95, paint, 40, 0.42); nose.position.set(gbX + 0.80, shaftY, 0);
+
+      // takometre dişlisi (60-2) motor ile redüktör arasında + pickup
+      const tach = new THREE.Group();
+      tach.position.set(tachX, crankY, 0);
+      tach.add(mech.cylX(0.40, 0.035, M.steel, 64));
+      for (let k = 0; k < 58; k++) {
+        const a = (k * Math.PI * 2) / 60;
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.06, 0.022), M.steel);
+        tooth.position.set(0, Math.cos(a) * 0.43, Math.sin(a) * 0.43);
+        tooth.rotation.x = a;
+        tach.add(tooth);
+      }
+      view.scene.add(tach);
+      const shaft = mech.cylX(0.1, gbX - tachX + 0.5, M.journal, 24);
+      shaft.position.set((gbX + tachX) / 2 - 0.2, crankY, 0);
+      view.scene.add(shaft);
+
+      // üç dişli redüktör (29 / 31 / 49), kapalı gövde
+      const tr = mech.gearTrain3({ z: [29, 31, 49], m: 0.032, width: 0.3, d: 1.75, side: 1, housing: 'closed', housingMat: paint });
+      tr.group.rotation.y = Math.PI / 2;
+      tr.group.position.set(gbX, crankY, 0);
+      view.scene.add(tr.group);
+      const shaftY = crankY + tr.d;
+      const nose = mech.cylX(0.26, 0.75, paint, 40, 0.36); nose.position.set(gbX + tr.hw + 0.42, shaftY, 0);
       view.scene.add(nose);
-      psru.group.traverse(o => { if (o.isMesh && o.material === M.castAlu) o.material = paint; });
-      const prop = mech.propeller({ len: 1.95, hubR: 0.34, n: 3 });
-      prop.group.position.set(gbX + 1.58, shaftY, 0);
+      const prop = mech.propeller({ len: 1.95, hubR: 0.32, n: 3 });
+      prop.group.position.set(gbX + tr.hw + 1.0, shaftY, 0);
       view.scene.add(prop.group);
       const propGrp = prop.group;
-      // engine mounts (rubber) on a bed frame
+
       const d = eng.dims;
       for (const mx of [d.xa + 0.35, d.xb - 0.35]) for (const mz of [-0.55, 0.55]) {
         const mt = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.22, 20), M.rubber);
@@ -390,34 +413,77 @@
         view.scene.add(mt, pl);
       }
 
-      // sensor anchor points on the real surfaces (position + outward normal as Euler)
+      const topGb = shaftY + tr.gears[2].userData.ra + 0.17;
       const anchors = {
-        S1: { pos: [d.cylXs[1] + 0.2, d.yRoof + 0.52, -0.18], rot: [0, 0, 0] },
         S2: { pos: [(d.cylXs[1] + d.cylXs[2]) / 2, crankY - 0.25, d.W], rot: [Math.PI / 2, 0, 0] },
-        S3: { pos: [-4.5, crankY + 0.80, 0.12], rot: [0, 0, 0] },
-        S4: { pos: [gbX, shaftY + psru.R2 + 0.03, -0.1], rot: [0, 0, 0] },
-        S5: { pos: [gbX + 0.80, shaftY + 0.37, 0], rot: [0, 0, 0] },
+        S3: { pos: [tachX, crankY + 0.62, 0], rot: [0, 0, 0] },
+        S4: { pos: [gbX, topGb, 0], rot: [0, 0, 0] },
         S6: { pos: [d.xa + 0.35, crankY + d.vb - 0.22, 0.85], rot: [0, 0, 0] }
       };
       const probeMeshes = {};
-      for (const s of SENSORS) {
-        const a = anchors[s.id];
-        if (a) s.pos = a.pos;
+      for (const sn of SENSORS) {
+        const a = anchors[sn.id];
+        sn.pos = a.pos;
         const mat = M.anodizedCyan.clone();
-        const pr = mech.accelerometer(1.15, mat);
-        pr.position.set(s.pos[0], s.pos[1], s.pos[2]);
-        if (a) pr.rotation.set(a.rot[0], a.rot[1], a.rot[2]);
+        let pr;
+        if (sn.id === 'S3') {
+          pr = new THREE.Group();
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.34, 18), M.blackPaint);
+          body.position.y = 0.05;
+          const capM = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.06, 6), mat);
+          capM.position.y = 0.12;
+          pr.add(body, capM);
+        } else pr = mech.accelerometer(1.15, mat);
+        pr.position.set(a.pos[0], a.pos[1], a.pos[2]);
+        pr.rotation.set(a.rot[0], a.rot[1], a.rot[2]);
         view.scene.add(pr);
-        probeMeshes[s.id] = { grp: pr, mat };
+        probeMeshes[sn.id] = { grp: pr, mat };
       }
-      const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(0.30, 0.035, 12, 36),
-        new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.92 })
-      );
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.03, 12, 36), new THREE.MeshBasicMaterial({ color: 0xf2c14e }));
       view.scene.add(halo);
 
+      // eksenel ok (mavi): pervane şaftı ekseni boyunca
+      const axMat = new THREE.MeshBasicMaterial({ color: 0x4f97e0 });
+      const axial = new THREE.Group();
+      const axBar = mech.cylX(0.03, 1.2, axMat, 12);
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 16), axMat); c1.rotation.z = -Math.PI / 2; c1.position.x = 0.68;
+      const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 16), axMat); c2.rotation.z = Math.PI / 2; c2.position.x = -0.68;
+      axial.add(axBar, c1, c2);
+      axial.position.set(gbX + tr.hw + 0.45, shaftY + 0.62, 0);
+      view.scene.add(axial);
+      // açısal ok (turuncu): krank ekseni çevresinde, takometre dişlisinde
+      const anMat = new THREE.MeshBasicMaterial({ color: 0xe0782a });
+      const angular = new THREE.Group();
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.025, 8, 48, Math.PI * 1.2), anMat);
+      arc.rotation.y = Math.PI / 2;
+      arc.rotation.x = -Math.PI * 0.1;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 16), anMat);
+      const ta = Math.PI * 1.1;
+      tip.position.set(0, 0.62 * Math.sin(ta), 0.62 * Math.cos(ta));
+      tip.rotation.x = ta + Math.PI;
+      angular.add(arc, tip);
+      angular.position.set(tachX - 0.15, crankY, 0);
+      view.scene.add(angular);
+
+      const mkLabel = (txt, x, y, z) => {
+        const cv = document.createElement('canvas');
+        let c = cv.getContext('2d'); c.font = '600 40px Segoe UI, Calibri, Arial, sans-serif';
+        const W = Math.ceil(c.measureText(txt).width) + 52; cv.width = W; cv.height = 80;
+        c = cv.getContext('2d');
+        c.fillStyle = 'rgba(255,255,255,0.94)'; c.fillRect(0, 0, W, 80);
+        c.fillStyle = '#1f4e79'; c.fillRect(0, 0, 12, 80);
+        c.fillStyle = '#1d2733'; c.font = '600 40px Segoe UI, Calibri, Arial, sans-serif'; c.textBaseline = 'middle';
+        c.fillText(txt, 30, 42);
+        const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, toneMapped: false }));
+        sp.scale.set(0.296 * W / 80, 0.296, 1); sp.renderOrder = 10; sp.position.set(x, y, z);
+        view.scene.add(sp);
+      };
+      mkLabel('Takometre dişlisi', tachX - 0.55, crankY - 1.3, 0.6);
+      mkLabel('Redüktör 29/31/49', gbX + 0.9, crankY - 1.05, 0.9);
+      mkLabel('Motor', -2.2, crankY + 2.55, 0.4);
       this.view = view;
-      this.parts = { propGrp, probeMeshes, halo, eng, psru, flyW };
+      this.parts = { propGrp, probeMeshes, halo, eng, tr, flyW, tach, axial, angular, axBase: axial.position.x };
 
       document.querySelectorAll('[data-s14-sensor]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -434,28 +500,30 @@
       if (el) {
         el.innerHTML =
           '<div class="sd-title">' + s.label + '</div>' +
-          '<div class="sd-row"><strong>Eksenler:</strong> ' + s.axis + '</div>' +
-          '<div class="sd-row"><strong>Montaj &amp; Bant Genişliği:</strong> <span class="text-cyan">' + s.mount + '</span></div>' +
-          '<div class="sd-row"><strong>Hedef Arızalar:</strong> ' + s.targets + '</div>' +
-          '<div class="sd-note"><strong>Mühendislik Notu:</strong> ' + s.note + '</div>';
+          '<div class="sd-row"><strong>Ölçülen:</strong> ' + s.axis + '</div>' +
+          '<div class="sd-row"><strong>Montaj ve bant:</strong> ' + s.mount + '</div>' +
+          '<div class="sd-row"><strong>Hedef arızalar:</strong> ' + s.targets + '</div>' +
+          '<div class="sd-note">' + s.note + '</div>';
       }
     },
     render: function (t) {
       if (!this.view || !this.parts) return;
       const p = this.parts;
-      const theta = t * 2.6;
+      const theta = t * 2.6 + 0.06 * Math.sin(t * 5.2);
       p.eng.update(theta, {});
       p.flyW.rotation.x = theta;
-      p.propGrp.rotation.x = p.psru.update(theta);
+      p.tach.rotation.x = theta;
+      p.propGrp.rotation.x = p.tr.update(theta);
+      p.axial.position.x = p.axBase + 0.08 * Math.sin(t * 4);
+      p.angular.rotation.x = 0.25 * Math.sin(t * 3);
       const s = SENSORS.find(x => x.id === this.activeSensor) || SENSORS[0];
       for (const key of Object.keys(p.probeMeshes)) {
         const isSel = key === s.id;
-        p.probeMeshes[key].mat.color.setHex(isSel ? 0xfbbf24 : 0x0ea5e9);
-        p.probeMeshes[key].mat.emissive.setHex(isSel ? 0xb45309 : 0x0369a1);
-        p.probeMeshes[key].grp.scale.setScalar(isSel ? 1.35 : 0.95);
+        p.probeMeshes[key].mat.color.setHex(isSel ? 0xf2c14e : 0x4f97e0);
+        p.probeMeshes[key].mat.emissive.setHex(isSel ? 0x6b4a00 : 0x0b2d55);
+        p.probeMeshes[key].grp.scale.setScalar(isSel ? 1.3 : 1.0);
       }
-      p.halo.position.set(s.pos[0], s.pos[1] + 0.25, s.pos[2]);
-      p.halo.scale.setScalar(0.85 + 0.35 * Math.sin(t * 6));
+      p.halo.position.set(s.pos[0], s.pos[1] + 0.3, s.pos[2]);
       p.halo.lookAt(this.view.camera.position);
       Vib3D.mount('three-s14', this.view);
     }

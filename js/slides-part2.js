@@ -2,7 +2,7 @@
    js/slides-part2.js — Slides 7 to 11 (Spacious 16-Slide High-Realism 3D Edition)
    7. Piston Engine 2/3: 3D Piston Slap, Journal Bearing & 0.44X Oil Whirl + Orbit
    8. Piston Engine 3/3: 3D Overhead Valves/Cam (0.5X), Helical Springs, TVD & Mounts
-   9. Reduction Gearbox (PSRU): 3D Extruded Involute Gears, GMF & Sidebands
+   9. Reduction gearbox: 29/31/49 spur gear train, GMF & Sidebands
    10. Rolling-Element Bearings: LatheGeometry Raceways + Hilbert Envelope
    11. Aviation Propeller: Carbon Twisted Blades + Mass vs Pitch Error (Axial/Torque)
    ========================================================================== */
@@ -45,9 +45,8 @@
       root.add(new THREE.Mesh(wallGeo, M.castDark));
 
       // Finned cylinder barrel + head, cut away on the viewer side
-      const barrel = mech.finnedBarrel({ rBore: R, wall: 0.05, rFin: R + 0.26, y0: crankY + 0.70, y1: yRoof, spigot: 0.12, cut: true, finPitch: 0.09 });
-      const head = mech.finnedHead({ rBore: R, rOuter: R + 0.12, rFin: R + 0.26, y0: yRoof, h: 0.42, cut: true });
-      root.add(barrel, head);
+      const top = mech.waterCooledTop({ xs: [0], R, yDeck: crankY + 0.70, yTop: yRoof, headH: 0.42, coverH: 0.26, cut: true, xa: -(R + 0.36), xb: R + 0.36, halfDepth: R + 0.3, spigot: 0.12 });
+      root.add(top);
 
       // Crankshaft (single throw) — origin of crankGrp = main-journal centre
       const crankGrp = new THREE.Group();
@@ -107,16 +106,17 @@
       this.parts = { crankGrp, crankSpin, piston, rod, flash, flashMat, brgFlash, oil, crankY, rCrank, lRod, R, rMain, clr, zB, pinToCrown };
 
       const notes = {
-        slap:    'Piston Etek Çarpması (Piston Slap): Piston TDC ve BDC geçişlerinde yan kuvvet yön değiştirir; aşırı silindir-piston boşluğunda gömleğe çarpar. Ateşleme TDC\'sine kilitli 1–8 kHz darbe paketleri ve krank açısı zarf analiziyle kesin tespit edilir.',
-        bearing: 'Ana / Biyel Kaymalı Yatak Boşluğu (Bearing Knock): Yatak boşluğu büyüdüğünde gaz ve atalet kuvveti terslenirken şaft yatak yüzeyine vurur. 0.5X tabanlı geniş harmonik tarağı (comb spectrum) ve yüksek darbe Kurtosis\'i görülür.',
-        whirl:   'Yağ Filmi Girdabı (Oil Whirl / Whip): Yüksek devirli kaymalı yataklarda yağ kaması mili ortalama yağ akış hızında (~0.42X–0.48X) dairesel yörüngeye iter. Alt-senkron 0.44X piki ve iç içe çift döngülü Orbit yörüngesiyle yakalanır.'
+        slap:    'Piston etek çarpması: Yan kuvvet ÜÖN ve AÖN geçişlerinde yön değiştirir; boşluk büyükse piston gömleğe çarpar. Ateşleme ÜÖN\'sine kilitli 1–8 kHz darbe paketleri, krank açısına göre zarf analiziyle ayrılır.',
+        bearing: 'Ana / biyel yatağı boşluğu: Gaz ve atalet kuvveti yön değiştirdiğinde mil yatak yüzeyine vurur. 0.5X tabanlı geniş harmonik tarağı ve yüksek kurtosis görülür.',
+        whirl:   'Yağ filmi girdabı: Kaymalı yatakta yağ kaması mili ortalama yağ hızında (~0.42X–0.48X) döndürür. Alt-senkron 0.44X piki ve çift döngülü yörünge (orbit) tipik işarettir.'
       };
+      const setNote = () => { const el = document.getElementById('s7-note'); if (el) el.textContent = notes[this.fault] || ''; };
+      setNote();
       document.querySelectorAll('[data-s7-fault]').forEach(btn => {
         btn.addEventListener('click', () => {
           this.fault = btn.getAttribute('data-s7-fault');
           document.querySelectorAll('[data-s7-fault]').forEach(b => b.classList.toggle('active', b === btn));
-          const el = document.getElementById('s7-note');
-          if (el) el.textContent = notes[this.fault] || '';
+          setNote();
         });
       });
     },
@@ -224,15 +224,15 @@
         ? [{ freq: 2 * f1, label: '2X', color: theme.green }, { freq: 9 * f1, label: 'Slap Rezonans (1–8 kHz)', color: theme.red }]
         : (fault === 'bearing'
           ? [{ freq: 0.5 * f1, label: '0.5X', color: theme.amber }, { freq: 1 * f1, label: '1X', color: theme.cyan }, { freq: 2 * f1, label: '2X', color: theme.cyan }, { freq: 3 * f1, label: '3X', color: theme.red }, { freq: 4 * f1, label: '4X+', color: theme.red }]
-          : [{ freq: 0.44 * f1, label: '0.44X OIL WHIRL!', color: theme.red }, { freq: 1 * f1, label: '1X', color: theme.cyan }]);
+          : [{ freq: 0.44 * f1, label: '0.44X yağ girdabı', color: theme.red }, { freq: 1 * f1, label: '1X', color: theme.cyan }]);
 
       VibPlots.drawSpectrum(document.getElementById('cv-s7-fft'), spec.freqs, spec.mags, {
-        title: 'Order Spektrumu — Arıza İmzası',
+        title: 'Mertebe (order) spektrumu',
         orderDivisor: f1, fMax: fault === 'slap' ? 14 : 6.5, xUnit: 'X',
         color: theme.cyan, markers
       });
       VibPlots.drawOrbit(document.getElementById('cv-s7-orbit'), orbX, orbY, {
-        title: fault === 'whirl' ? 'Mil Yörüngesi: 0.44X Çift İç Döngü!' : (fault === 'bearing' ? 'Yatak Yörüngesi: Boşluk Vuruntusu' : 'Mil Yörüngesi (Normal)'),
+        title: fault === 'whirl' ? 'Mil yörüngesi: 0.44X çift döngü' : (fault === 'bearing' ? 'Yatak yörüngesi: boşluk vuruntusu' : 'Mil yörüngesi (normal)'),
         color: fault === 'slap' ? theme.green : theme.red,
         phaseIdx: Math.floor(t * 70)
       });
@@ -283,9 +283,8 @@
       crankZ.add(mech.crankshaft({ rc, rPin: 0.11, rMain: 0.13, webT: 0.10, pinLen: 0.24, rBoss: 0.19, rCw: 0.40, throws: [{ z: 0, ang: 0 }], zMin: -0.85, zMax: 1.22 }));
       root.add(crankWrap);
 
-      const barrel = mech.finnedBarrel({ rBore: R, wall: 0.04, rFin: R + 0.20, y0: crankY + deck, y1: yRoof, spigot: 0.10, cut: true, finPitch: 0.08 });
-      const head = mech.finnedHead({ rBore: R, rOuter: R + 0.10, rFin: R + 0.20, y0: yRoof, h: headH, cut: true });
-      root.add(barrel, head);
+      const top = mech.waterCooledTop({ xs: [0], R, yDeck: crankY + deck, yTop: yRoof, headH, coverH: 0.78, cut: true, xa: -(R + 0.34), xb: R + 0.30, halfDepth: R + 0.28, spigot: 0.10 });
+      root.add(top);
       const piston = mech.piston(R * 0.985, Hp); piston.rotation.y = Math.PI / 2; root.add(piston);
       const rod = mech.conRod(L, 0.11, R * 0.235, 0.20); rod.rotation.y = Math.PI / 2; root.add(rod);
 
@@ -371,16 +370,17 @@
       this.parts = { root, crankSpin, piston, rod, crankY, rc, L, vIn, vEx, vFace, camSpin, hCam, beta, noseIn, noseEx, belt, r1, pulC, pulK, tvdHub, tvdRing, tvdElast, mounts, yRoof };
 
       const notes = {
-        valve:     'Supap Mekanizması (Aşırı Boşluk / Kırık Yay / Kam Aşınması): Eksantrik mili krankın YARI hızında (0.5X) döner! Supap oturma/sıçrama darbeleri krank açısında emme/egzoz kapanma anlarına kilitli yüksek frekanslı darbeler üretir.',
-        torsional: 'Burulma Titreşimi & TVD Damper Arızası: Ateşleme tork nabzı (2X, 1.5X, 3X) burulma doğal frekansıyla çakışırsa krank burulma rezonansına girer! Dişli/encoder üzerinden Anlık Açısal Hız (IAS) ve dişli kutusu yan bantlarıyla tespit edilir.',
-        mount:     'Motor Takozu (Mount) Yırtılması & Yapısal Gevşeklik: Sertleşen veya kopan elastomer takozda hareket tek yönde sınırlanır (kesilmiş sinüs / truncated waveform). 0.5X, 1X, 1.5X, 2X, 3X... çoklu harmonikler fırlar!'
+        valve:     'Supap mekanizması (aşırı boşluk, kırık yay, kam aşınması): Kam mili krankın yarı hızında (0.5X) döner. Supap oturma darbeleri emme/egzoz kapanma açılarına kilitli kısa, yüksek frekanslı paketler üretir.',
+        torsional: 'Burulma titreşimi ve TVD arızası: Ateşleme tork darbeleri (1.5X, 2X, 3X) krank milinin burulma doğal frekansına denk gelirse rezonans oluşur. Anlık açısal hız (IAS) ölçümü ve dişli kutusu yan bantlarıyla izlenir.',
+        mount:     'Motor takozu yırtılması / gevşeklik: Elastomer sertleşir veya koparsa hareket bir yönde sınırlanır, sinüs tepesi kırpılır. Spektrumda 0.5X, 1X, 1.5X, 2X, 3X… harmonik dizisi belirir.'
       };
+      const setNote = () => { const el = document.getElementById('s8m-note'); if (el) el.textContent = notes[this.fault] || ''; };
+      setNote();
       document.querySelectorAll('[data-s8m-fault]').forEach(btn => {
         btn.addEventListener('click', () => {
           this.fault = btn.getAttribute('data-s8m-fault');
           document.querySelectorAll('[data-s8m-fault]').forEach(b => b.classList.toggle('active', b === btn));
-          const el = document.getElementById('s8m-note');
-          if (el) el.textContent = notes[this.fault] || '';
+          setNote();
         });
       });
     },
@@ -454,9 +454,9 @@
         Vib3D.mount('three-s8m', this.view);
       }
 
-      const N = 1024, fs = N / (8 / f1), sig = new Float64Array(N), rand = VibDSP.prng(608);
-      for (let i = 0; i < N; i++) {
-        const ti = i / fs, th = 2 * Math.PI * f1 * ti, cyc = th % (4 * Math.PI);
+      const N = 1024, fs = N / (8 / f1);
+      const gen = k => {
+        const ti = k / fs, th = 2 * Math.PI * f1 * ti, cyc = th % (4 * Math.PI);
         let val = 0.25 * Math.sin(th) + 0.45 * Math.sin(2 * th);
         if (fault === 'valve') {
           val += 0.65 * Math.sin(0.5 * th);
@@ -471,25 +471,28 @@
           if (raw > 1.02) raw = 1.02 + (raw - 1.02) * 0.12;
           val = raw;
         }
-        sig[i] = val + 0.08 * VibDSP.gauss(rand);
-      }
+        return val + 0.08 * VibDSP.noiseAt(k, 608);
+      };
+      const sw = VibDSP.sweep(gen, N / 4, t, 3.0);
+      const sig = VibDSP.record(gen, N, sw.k);
 
       const spec = VibDSP.spectrum(sig, fs);
-      VibPlots.drawWaveform(document.getElementById('cv-s8m-time'), sig.subarray(0, N / 4), {
-        title: fault === 'torsional' ? 'Anlık Açısal Hız (IAS) / Burulma Dalgası (0°–720°)' : 'Zaman / Krank Açısı Dalgası (0°–720°)',
+      VibPlots.drawWaveform(document.getElementById('cv-s8m-time'), sw.disp, {
+        title: fault === 'torsional' ? 'Anlık açısal hız (IAS) dalgası (0°–720°)' : 'Krank açısına senkron sinyal (0°–720°)',
+        sweep: sw.sweep,
         xMax: 720, xDivs: 4, xUnit: '°KA',
         color: fault === 'mount' ? theme.amber : theme.cyan,
         badge: 'Kurtosis: ' + spec.stats.kurtosis.toFixed(1)
       });
 
       const markers = fault === 'valve'
-        ? [{ freq: 0.5 * f1, label: '0.5X Kam Mili', color: theme.amber }, { freq: 9.5 * f1, label: 'Supap Darbe Bandı', color: theme.red }]
+        ? [{ freq: 0.5 * f1, label: '0.5X kam mili', color: theme.amber }, { freq: 9.5 * f1, label: 'Supap darbe bandı', color: theme.red }]
         : (fault === 'torsional'
-          ? [{ freq: 1.5 * f1, label: '1.5X', color: theme.amber }, { freq: 2 * f1, label: '2X Ateşleme', color: theme.cyan }, { freq: 3 * f1, label: '3X Burulma Rezonansı!', color: theme.red }]
+          ? [{ freq: 1.5 * f1, label: '1.5X', color: theme.amber }, { freq: 2 * f1, label: '2X Ateşleme', color: theme.cyan }, { freq: 3 * f1, label: '3X burulma rezonansı', color: theme.red }]
           : [{ freq: 0.5 * f1, label: '0.5X', color: theme.amber }, { freq: 1 * f1, label: '1X', color: theme.cyan }, { freq: 2 * f1, label: '2X', color: theme.red }, { freq: 3 * f1, label: '3X', color: theme.red }, { freq: 4 * f1, label: '4X', color: theme.red }]);
 
       VibPlots.drawSpectrum(document.getElementById('cv-s8m-fft'), spec.freqs, spec.mags, {
-        title: 'Order Spektrumu — Arıza İmzası',
+        title: 'Mertebe (order) spektrumu',
         orderDivisor: f1, fMax: fault === 'valve' ? 14 : 6.5, xUnit: 'X',
         color: theme.cyan, markers
       });
@@ -497,178 +500,199 @@
   };
 
   /* ========================================================================
-     SLIDE 9: 3D EXTRUDED INVOLUTE REDUCTION GEARBOX (PSRU)
+     SLIDE 9: THREE-GEAR SPUR REDUCTION (29-31-49)
      ======================================================================== */
   Slides.slide9 = {
-    rpm: 3000, z1: 18, z2: 39, fault: 'broken', view: null, gearRoot: null, parts: null,
+    rpm: 3000, fault: 'broken', view: null, gearRoot: null, parts: null,
+    Z: [29, 31, 49],
     init: function () {
-      const view = Vib3D.createScene({ camPos: [0.4, 2.0, 5.9], target: [0.2, 0, 0], fov: 35, gridY: -2.05 });
+      const view = Vib3D.createScene({ camPos: [0.6, 1.0, 7.9], target: [0.15, 0.15, 0], fov: 35, gridY: -1.75 });
       const gearRoot = new THREE.Group();
       view.scene.add(gearRoot);
       this.view = view;
       this.gearRoot = gearRoot;
 
-      const bind = (id, key, outId, suf) => {
-        const el = document.getElementById(id), out = document.getElementById(outId);
-        if (!el) return;
-        const fn = () => {
-          this[key] = parseInt(el.value, 10);
-          if (out) out.textContent = this[key] + (suf || '');
-          this.updateMeta();
-          if (key === 'z1' || key === 'z2') this.rebuildGears();
-        };
+      const el = document.getElementById('s9g-rpm'), out = document.getElementById('s9g-rpm-out');
+      if (el) {
+        const fn = () => { this.rpm = parseInt(el.value, 10); if (out) out.textContent = this.rpm + ' RPM'; this.updateMeta(); };
         el.addEventListener('input', fn); fn();
-      };
-      bind('s9g-rpm', 'rpm', 's9g-rpm-out', ' RPM');
-      bind('s9g-z1', 'z1', 's9g-z1-out', ' diş');
-      bind('s9g-z2', 'z2', 's9g-z2-out', ' diş');
+      }
 
-      const notes = {
-        normal:    'Sağlıklı Redüksiyon Dişli Kutusu (PSRU): GMF = Z₁·f₁ = Z₂·f₂ baskındır. Çok zayıf 2×GMF ve ihmal edilebilir yan bantlar görülür.',
-        broken:    'Çatlak / Kırık Pinyon Dişi: Hasarlı diş her devirde kavramaya girdiğinde keskin darbe üretir! Zaman dalgasında periyodik impulse (yüksek Kurtosis), FFT\'de GMF etrafında geniş yan bant ailesi (GMF ± k·f₁) oluşur. En kesin tespit: TSA + Rezidüel Sinyal.',
-        eccentric: 'Çark Eksantrikliği / Salgı: Çark merkezi kaçık olduğunda diş kavrama derinliği her çark turunda (f₂) sinüzoidal değişir → GMF ± 1·f₂ güçlü yan bantları ve f₂ yükselmesi.',
-        wear:      'Üniform Diş Aşınması / Pitting: Diş profili (involüt eğrisi) bozuldukça 2×GMF ve 3×GMF harmonikleri belirgin biçimde yükselir; dişli doğal frekansı uyarılır.',
-        misalign:  'Dişli Eksen Kaçıklığı: Yük diş genişliğine eşit dağılmaz → 2×GMF yükselir, eksenel yönde 1X ve 2X artar.',
-        hammer:    'Gear Hammer / Dişli Takırdaması (Tork Terslenmesi): Pistonlu motorun düşük yükteki ateşleme tork dalgalanması (2X) dişleri boşluk (backlash) içinde çarptırır → Gaz açılınca kesilir!'
+      this.notes = {
+        normal:    'Sağlam dişli kutusu: GMF = 29·f_k baskındır, zayıf 2×GMF vardır, yan bantlar ihmal edilebilir. İki kavramanın frekansı aynı olduğu için tek bir GMF ailesi görülür.',
+        broken:    'Krank dişlisinde (29 diş) çatlak diş: hasarlı diş her krank turunda bir kez kavramaya girer. Zaman sinyalinde krank turu aralıklı darbeler (kurtosis yüksek), spektrumda GMF ± k·f_k yan bantları oluşur.',
+        idler:     'Ara dişlide (31 diş) hasarlı diş: ara dişli her turunda hem krank hem pervane dişlisiyle kavrar, yani hasarlı diş turda iki kez yüklenir. Yan bant aralığı f_a = f_k·29/31’dir.',
+        eccentric: 'Pervane dişlisi (49 diş) eksantrik: kavrama derinliği her pervane turunda değişir. GMF ± f_p yan bantları ve f_p bileşeni yükselir (f_p = f_k·29/49).',
+        wear:      'Düzgün diş aşınması veya yüzey çukurcuklanması: diş profili bozuldukça 2×GMF ve 3×GMF belirgin şekilde yükselir.',
+        hammer:    'Diş vuruntusu (gear hammer): düşük yükte ateşleme tork dalgalanması dişleri boşluk içinde ileri-geri çarptırır; darbeler 2X ateşleme frekansıyla tekrarlanır. Yük artınca kaybolur.'
       };
+      const setNote = () => { const n = document.getElementById('s9g-note'); if (n) n.textContent = this.notes[this.fault] || ''; };
       document.querySelectorAll('[data-s9g-fault]').forEach(btn => {
         btn.addEventListener('click', () => {
           this.fault = btn.getAttribute('data-s9g-fault');
           document.querySelectorAll('[data-s9g-fault]').forEach(b => b.classList.toggle('active', b === btn));
-          const el = document.getElementById('s9g-note');
-          if (el) el.textContent = notes[this.fault] || '';
+          setNote();
           this.rebuildGears();
         });
       });
+      setNote();
       this.rebuildGears();
     },
     rebuildGears: function () {
       if (!this.gearRoot) return;
       while (this.gearRoot.children.length) this.gearRoot.remove(this.gearRoot.children[0]);
-
       const M = Vib3D.mats(), mech = Vib3D.mech;
-      const mod = Math.min(0.105, 4.2 / (this.z1 + this.z2));
-      const a = (mod * (this.z1 + this.z2)) / 2;                 // exact involute centre distance
-      const x1 = -a * 0.52, x2 = x1 + a, W = 0.55;
-      const pinion = mech.gear(this.z1, mod, W, { material: M.gearPinion, holes: 5, boreR: 0.13, brokenIndex: this.fault === 'broken' ? 0 : -1 });
-      pinion.position.set(x1, 0, 0);
-      const bull = mech.gear(this.z2, mod, W, { material: M.gearBull, holes: 6, boreR: 0.17 });
-      bull.position.set(x2, 0, 0);
-      this.gearRoot.add(pinion, bull);
-      const r1 = pinion.userData.rp, r2 = bull.userData.rp;
-
-      // Shafts with journals, rear housing wall and bearing bosses
-      const s1 = mech.cylZ(0.13, 2.1, M.journal, 32); s1.position.set(x1, 0, -0.25);
-      const s2 = mech.cylZ(0.17, 2.1, M.steel, 32); s2.position.set(x2, 0, -0.25);
-      this.gearRoot.add(s1, s2);
-      const ra1 = pinion.userData.ra + 0.16, ra2 = bull.userData.ra + 0.16;
-      const wall = new THREE.Shape();
-      const ang = Math.asin(Math.min(0.99, (ra2 - ra1) / a));
-      wall.absarc(x1, 0, ra1, Math.PI / 2 + ang, Math.PI * 1.5 - ang, false);
-      wall.absarc(x2, 0, ra2, -Math.PI / 2 - ang, Math.PI / 2 + ang, false);
-      wall.closePath();
-      const wg = new THREE.ExtrudeGeometry(wall, { depth: 0.10, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 40 });
-      wg.translate(0, 0, -0.95);
-      this.gearRoot.add(new THREE.Mesh(wg, M.castDark));
-      for (const [xx, rr] of [[x1, 0.30], [x2, 0.36]]) {
-        const boss = mech.cylZ(rr, 0.28, M.castAlu, 40); boss.position.set(xx, 0, -0.75);
-        const race = mech.cylZ(rr * 0.72, 0.30, M.steel, 40); race.position.set(xx, 0, -0.75);
-        this.gearRoot.add(boss, race);
-      }
-      // accelerometer on the housing near the pinion bearing
+      const broken = {};
+      if (this.fault === 'broken') broken[0] = 0;
+      if (this.fault === 'idler') broken[1] = 0;
+      const tr = mech.gearTrain3({ z: this.Z, m: 0.05, width: 0.42, d: 2.75, side: 1, housing: 'rear', broken });
+      // lay the train horizontally: crank gear left, propeller gear right, idler above
+      tr.group.rotation.z = -Math.PI / 2;
+      tr.group.position.set(-1.35, -0.25, 0);
+      this.gearRoot.add(tr.group);
+      // labels as thin coloured rings on the hubs
+      const ringCol = [0xc0611a, 0x8a939e, 0x2f6fb0];
+      tr.gears.forEach((gg, i) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry([0.17, 0.13, 0.24][i], 0.018, 8, 40), new THREE.MeshBasicMaterial({ color: ringCol[i] }));
+        ring.position.set(tr.centers[i].x, tr.centers[i].y, 0.23);
+        tr.group.add(ring);
+      });
+      // text labels (world-facing sprites) next to each gear
+      const mkLabel = (txt, col) => {
+        const cv = document.createElement('canvas'); cv.width = 440; cv.height = 80;
+        const c = cv.getContext('2d');
+        c.fillStyle = 'rgba(255,255,255,0.94)'; c.fillRect(0, 0, 440, 80);
+        c.fillStyle = col; c.fillRect(0, 0, 12, 80);
+        c.fillStyle = '#1d2733'; c.font = '600 40px Segoe UI, Calibri, Arial, sans-serif'; c.textBaseline = 'middle';
+        c.fillText(txt, 30, 42);
+        const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, toneMapped: false }));
+        sp.scale.set(1.45, 0.264, 1); sp.renderOrder = 10;
+        return sp;
+      };
+      const labTxt = ['Krank · 29 diş', 'Ara · 31 diş', 'Pervane · 49 diş'], labCss = ['#c0611a', '#6b7480', '#2f6fb0'];
+      tr.gears.forEach((gg, i) => {
+        const sp = mkLabel(labTxt[i], labCss[i]);
+        const rp = gg.userData.rp || 0.8;
+        // local −x is world up after the −90° roll; idler label goes below its gear
+        if (i === 1) sp.position.set(tr.centers[i].x + rp * 0.55, tr.centers[i].y - rp - 0.85, 0.3);
+        else sp.position.set(tr.centers[i].x - (rp + 0.32), tr.centers[i].y, 0.3);
+        tr.group.add(sp);
+      });
+      // accelerometer on the housing near the crank-gear bearing
       const sens = mech.accelerometer(1.0, M.alertAmber);
-      sens.position.set(x1 - 0.05, ra1 - 0.05, -0.85);
-      this.gearRoot.add(sens);
-
+      sens.rotation.x = Math.PI / 2;
+      const c0 = tr.centers[0];
+      sens.position.set(c0.x - 0.95, c0.y, -0.55);
+      tr.group.add(sens);
       const flash = new THREE.Mesh(
-        new THREE.SphereGeometry(0.22, 18, 16),
+        new THREE.SphereGeometry(0.16, 18, 16),
         new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
       );
-      flash.position.set(x1 + r1, 0, 0.32);
-      this.gearRoot.add(flash);
+      tr.group.add(flash);
       if (this.view) this.view._shadowed = false;
       this.theta = this.theta || 0;
-      this.parts = { pinion, bull, flash, x1, x2, r1 };
+      this.parts = { tr, flash };
     },
     updateMeta: function () {
-      const f1 = this.rpm / 60, ratio = this.z2 / this.z1, f2 = f1 / ratio, gmf = this.z1 * f1;
-      const gcd = (a, b) => (b ? gcd(b, a % b) : a);
-      const fht = (gmf * gcd(this.z1, this.z2)) / (this.z1 * this.z2);
+      const f1 = this.rpm / 60, Z = this.Z, fa = f1 * Z[0] / Z[1], fp = f1 * Z[0] / Z[2], gmf = Z[0] * f1;
       const el = document.getElementById('s9g-meta');
-      if (el) el.innerHTML = '<span>f₁=' + f1.toFixed(1) + ' Hz</span><span>f₂=' + f2.toFixed(1) + ' Hz (i=' + ratio.toFixed(2) + ')</span><span class="text-amber">GMF=' + gmf.toFixed(0) + ' Hz</span><span>f<sub>HT</sub>=' + fht.toFixed(2) + ' Hz</span>';
+      if (el) el.innerHTML = '<span>f<sub>k</sub> = ' + f1.toFixed(1) + ' Hz</span><span>f<sub>a</sub> = ' + fa.toFixed(1) + ' Hz</span><span>f<sub>p</sub> = ' + fp.toFixed(1) + ' Hz (' + (fp * 60).toFixed(0) + ' RPM)</span><span>i = 49/29 = ' + (Z[2] / Z[0]).toFixed(3) + '</span><span class="text-amber">GMF = ' + gmf.toFixed(0) + ' Hz</span>';
     },
     render: function (t) {
-      const f1 = this.rpm / 60, f2 = (f1 * this.z1) / this.z2, gmf = this.z1 * f1, fault = this.fault, theme = VibPlots.theme();
+      const Z = this.Z, f1 = this.rpm / 60, fa = f1 * Z[0] / Z[1], fp = f1 * Z[0] / Z[2], gmf = Z[0] * f1, fault = this.fault, theme = VibPlots.theme();
+      const TWO = 2 * Math.PI;
 
       if (this.view && this.parts) {
-        const p = this.parts, mech = Vib3D.mech;
+        const p = this.parts, mech = Vib3D.mech, tr = p.tr;
         const dt = this.lastT === undefined || this.lastT === null ? 0 : Math.max(0, Math.min(0.05, t - this.lastT));
         this.lastT = t;
-        this.theta = (this.theta || 0) + (0.9 + (this.rpm / 6000) * 1.3) * dt;
-        const ang1 = this.theta;
-        // backlash hammer: driver torque reverses at 2X firing pulses, teeth cross the backlash gap
-        let lag = 0;
-        if (fault === 'hammer') lag = 0.5 * (2 * mech.smooth(0.5 + 0.5 * Math.sin(ang1 * 6) * 3) - 1) * (0.05 / this.z2) * 6;
-        const ang2 = mech.meshPhase(this.z2) - (ang1 * this.z1) / this.z2 + lag;
-        p.pinion.rotation.z = ang1;
-        p.bull.rotation.z = ang2;
-        p.bull.rotation.y = fault === 'misalign' ? 0.09 : 0;
-        if (fault === 'eccentric') p.bull.position.set(p.x2 + Math.cos(ang2) * 0.05, Math.sin(ang2) * 0.05, 0);
-        else p.bull.position.set(p.x2, 0, 0);
-
-        const normA1 = mech.wrap(ang1);
-        const toothStep = (Math.PI * 2) / this.z1;
-        const isHit = fault === 'broken' && (normA1 < toothStep * 0.6 || normA1 > Math.PI * 2 - toothStep * 0.6);
-        if (isHit) { p.flash.material.opacity = 0.95; p.flash.scale.setScalar(1.3); }
-        else if (fault === 'hammer') { const k = Math.abs(Math.cos(ang1 * 6)); p.flash.material.opacity = k > 0.97 ? 0.85 : p.flash.material.opacity * 0.8; p.flash.scale.setScalar(1.0); }
-        else p.flash.material.opacity *= 0.8;
-
+        this.theta = (this.theta || 0) + (0.7 + (this.rpm / 6000) * 1.0) * dt;
+        const th = this.theta;
+        let lag = [0, 0];
+        if (fault === 'hammer') { const b = 0.5 * (2 * mech.smooth(0.5 + 1.5 * Math.sin(th * 2)) - 1); lag = [b * 0.6 / Z[1], b * 1.2 / Z[2]]; }
+        tr.update(th, lag);
+        const g3 = tr.gears[2];
+        if (fault === 'eccentric') { const a3 = g3.rotation.z; g3.position.set(tr.centers[2].x + Math.cos(a3) * 0.05, tr.centers[2].y + Math.sin(a3) * 0.05, 0); }
+        else g3.position.set(tr.centers[2].x, tr.centers[2].y, 0);
+        // impact flash where the damaged tooth enters the mesh
+        let hit = false, at = null;
+        const C = tr.centers;
+        const near = (gi, toward) => {
+          const gg = tr.gears[gi], dirA = Math.atan2(C[toward].y - C[gi].y, C[toward].x - C[gi].x);
+          const da = mech.wrap(gg.rotation.z - dirA + Math.PI) - Math.PI;
+          return Math.abs(da) < (Math.PI / Z[gi]) * 1.1;
+        };
+        if (fault === 'broken' && near(0, 1)) { hit = true; at = [0, 1]; }
+        if (fault === 'idler') { if (near(1, 0)) { hit = true; at = [1, 0]; } else if (near(1, 2)) { hit = true; at = [1, 2]; } }
+        if (hit) {
+          const A = C[at[0]], B = C[at[1]], ra = tr.gears[at[0]].userData.rp;
+          const u = new THREE.Vector2(B.x - A.x, B.y - A.y).normalize();
+          p.flash.position.set(A.x + u.x * ra, A.y + u.y * ra, 0.25);
+          p.flash.material.opacity = 0.95;
+        } else if (fault === 'hammer' && Math.abs(Math.cos(th * 2)) > 0.97) {
+          const A = C[1], B = C[2], ra = tr.gears[1].userData.rp, u = new THREE.Vector2(B.x - A.x, B.y - A.y).normalize();
+          p.flash.position.set(A.x + u.x * ra, A.y + u.y * ra, 0.25);
+          p.flash.material.opacity = 0.85;
+        } else p.flash.material.opacity *= 0.8;
         Vib3D.mount('three-s9g', this.view);
       }
 
-      const N = 2048, fs = Math.max(4096, Math.ceil((gmf * 5.2) / 512) * 512), sig = new Float64Array(N), rand = VibDSP.prng(707), ph = t * 1.5;
-      for (let i = 0; i < N; i++) {
-        const ti = i / fs;
+      const N = 2048, fs = Math.max(4096, Math.ceil((gmf * 5.2) / 512) * 512);
+      const per1 = 1 / f1, perA = 1 / fa, perF = 1 / (2 * f1);
+      const gen = k => {
+        const ti = k / fs;
         let gmfAmp = 1.0, gmf2Amp = 0.22, gmf3Amp = 0.08, fm = 0, extra = 0;
         if (fault === 'broken') {
-          const per = 1 / f1, lt = ((ti + t * 0.005) % per + per) % per;
-          if (lt < per * 0.14) extra += 2.6 * Math.exp(-lt * f1 * 28) * Math.sin(2 * Math.PI * gmf * 1.35 * lt);
-          gmfAmp = 1.0 + 0.55 * Math.cos(2 * Math.PI * f1 * ti) + 0.35 * Math.cos(4 * Math.PI * f1 * ti) + 0.22 * Math.cos(6 * Math.PI * f1 * ti);
+          const lt = ((ti % per1) + per1) % per1;
+          if (lt < per1 * 0.14) extra += 2.6 * Math.exp(-lt * f1 * 28) * Math.sin(TWO * gmf * 1.35 * lt);
+          gmfAmp = 1.0 + 0.55 * Math.cos(TWO * f1 * ti) + 0.35 * Math.cos(2 * TWO * f1 * ti) + 0.22 * Math.cos(3 * TWO * f1 * ti);
+        } else if (fault === 'idler') {
+          const lt = ((ti % perA) + perA) % perA;
+          for (const off of [0, 0.46]) {
+            const q = lt - off * perA;
+            if (q >= 0 && q < perA * 0.12) extra += 1.9 * Math.exp(-q * fa * 28) * Math.sin(TWO * gmf * 1.3 * q);
+          }
+          gmfAmp = 1.0 + 0.45 * Math.cos(TWO * fa * ti) + 0.3 * Math.cos(2 * TWO * fa * ti);
         } else if (fault === 'eccentric') {
-          gmfAmp = 1.0 + 0.65 * Math.sin(2 * Math.PI * f2 * ti + ph);
-          fm = 0.5 * Math.sin(2 * Math.PI * f2 * ti + ph);
-          extra += 0.55 * Math.sin(2 * Math.PI * f2 * ti + ph);
+          gmfAmp = 1.0 + 0.65 * Math.sin(TWO * fp * ti);
+          fm = 0.5 * Math.sin(TWO * fp * ti);
+          extra += 0.55 * Math.sin(TWO * fp * ti);
         } else if (fault === 'wear') {
           gmf2Amp = 1.15; gmf3Amp = 0.65;
-          extra += 0.35 * Math.sin(2 * Math.PI * (gmf * 1.45) * ti) * (1 + 0.4 * Math.sin(2 * Math.PI * f1 * ti));
-        } else if (fault === 'misalign') {
-          gmf2Amp = 1.3; gmfAmp = 0.9 + 0.3 * Math.cos(2 * Math.PI * f1 * ti);
-          extra += 0.7 * Math.sin(2 * Math.PI * f1 * ti) + 0.55 * Math.sin(4 * Math.PI * f1 * ti);
+          extra += 0.35 * Math.sin(TWO * (gmf * 1.45) * ti) * (1 + 0.4 * Math.sin(TWO * f1 * ti));
         } else if (fault === 'hammer') {
-          const fFire = 2 * f1, per = 1 / fFire, lt = ((ti + t * 0.005) % per + per) % per;
-          if (lt < per * 0.22) extra += 2.3 * Math.exp(-lt * fFire * 18) * (Math.sin(2 * Math.PI * gmf * 1.6 * lt) + 0.7 * Math.sin(2 * Math.PI * gmf * 2.2 * lt));
+          const lt = ((ti % perF) + perF) % perF;
+          if (lt < perF * 0.22) extra += 2.3 * Math.exp(-lt * 2 * f1 * 18) * (Math.sin(TWO * gmf * 1.6 * lt) + 0.7 * Math.sin(TWO * gmf * 2.2 * lt));
         }
-        sig[i] = gmfAmp * Math.sin(2 * Math.PI * gmf * ti + fm + ph) + gmf2Amp * Math.sin(4 * Math.PI * gmf * ti + 2 * fm) + gmf3Amp * Math.sin(6 * Math.PI * gmf * ti) + extra + 0.10 * VibDSP.gauss(rand);
-      }
-
+        return gmfAmp * Math.sin(TWO * gmf * ti + fm) + gmf2Amp * Math.sin(2 * TWO * gmf * ti + 2 * fm) + gmf3Amp * Math.sin(3 * TWO * gmf * ti) + extra + 0.10 * VibDSP.noiseAt(k, 707);
+      };
+      const L = Math.min(N, Math.max(256, Math.floor((2.0 / f1) * fs)));
+      const sw = VibDSP.sweep(gen, L, t, 4.0);
+      const sig = VibDSP.record(gen, N, sw.k);
       const spec = VibDSP.spectrum(sig, fs);
-      const showN = Math.min(N, Math.max(256, Math.floor((3.0 / f1) * fs)));
-      VibPlots.drawWaveform(document.getElementById('cv-s9g-time'), sig.subarray(0, showN), {
-        title: 'Zaman Sinyali (~3 Pinyon Turu) — Darbe & Modülasyon',
-        xMax: (showN / fs) * 1000, xUnit: 'ms',
-        color: fault === 'broken' || fault === 'hammer' ? theme.amber : theme.cyan,
-        badge: 'Kurtosis: ' + spec.stats.kurtosis.toFixed(1) + ' · Crest: ' + spec.stats.crest.toFixed(1),
+      VibPlots.drawWaveform(document.getElementById('cv-s9g-time'), sw.disp, {
+        title: 'Zaman sinyali (2 krank turu)',
+        xMax: (L / fs) * 1000, xUnit: 'ms', sweep: sw.sweep, yMax: 4.2,
+        color: fault === 'broken' || fault === 'hammer' || fault === 'idler' ? theme.amber : theme.cyan,
+        badge: 'kurtosis ' + spec.stats.kurtosis.toFixed(1) + ' · tepe faktörü ' + spec.stats.crest.toFixed(1),
         badgeColor: spec.stats.kurtosis > 4.5 ? theme.red : theme.cyan
       });
 
-      const markers = [{ freq: gmf, label: 'GMF', color: theme.cyan }, { freq: 2 * gmf, label: '2×GMF', color: (fault === 'wear' || fault === 'misalign') ? theme.red : theme.muted }];
-      if (fault === 'broken') markers.push({ freq: gmf - f1, label: '-f₁', color: theme.red }, { freq: gmf + f1, label: '+f₁', color: theme.red }, { freq: gmf + 2 * f1, label: '+2f₁', color: theme.amber }, { freq: gmf - 2 * f1, label: '-2f₁', color: theme.amber });
-      else if (fault === 'eccentric') markers.push({ freq: gmf - f2, label: '-f₂', color: theme.amber }, { freq: gmf + f2, label: '+f₂', color: theme.amber });
+      const markers = [{ freq: gmf, label: 'GMF', color: theme.cyan }, { freq: 2 * gmf, label: '2×GMF', color: fault === 'wear' ? theme.red : theme.muted }];
+      if (fault === 'broken') markers.push({ freq: gmf - f1, label: '−f_k', color: theme.red }, { freq: gmf + f1, label: '+f_k', color: theme.red }, { freq: gmf + 2 * f1, label: '+2f_k', color: theme.amber }, { freq: gmf - 2 * f1, label: '−2f_k', color: theme.amber });
+      else if (fault === 'idler') markers.push({ freq: gmf - fa, label: '−f_a', color: theme.red }, { freq: gmf + fa, label: '+f_a', color: theme.red });
+      else if (fault === 'eccentric') markers.push({ freq: gmf - fp, label: '−f_p', color: theme.amber }, { freq: gmf + fp, label: '+f_p', color: theme.amber });
       else if (fault === 'wear') markers.push({ freq: 3 * gmf, label: '3×GMF', color: theme.amber });
 
+      const zoom = fault === 'broken' || fault === 'idler' || fault === 'eccentric';
+      const sbF = fault === 'idler' ? fa : fault === 'eccentric' ? fp : f1;
       VibPlots.drawSpectrum(document.getElementById('cv-s9g-fft'), spec.freqs, spec.mags, {
-        title: 'Dişli Kutusu FFT Spektrumu (GMF & Yan Bantlar)',
-        fMax: fault === 'wear' ? gmf * 3.3 : gmf * 2.45, xUnit: 'Hz', color: theme.cyan, markers
+        title: zoom ? 'Spektrum, GMF çevresine yakınlaştırılmış (yan bantlar)' : 'Dişli kutusu spektrumu (0 – ' + (fault === 'wear' ? '3' : '2') + '×GMF)',
+        fMin: zoom ? gmf - 6.5 * sbF : 0,
+        fMax: zoom ? gmf + 6.5 * sbF : (fault === 'wear' ? gmf * 3.3 : gmf * 2.3), xUnit: 'Hz', color: theme.cyan, markers,
+        badge: zoom ? 'Δf = ' + sbF.toFixed(1) + ' Hz → ' + (fault === 'broken' ? 'krank dişlisi' : fault === 'idler' ? 'ara dişli' : 'pervane dişlisi') : '',
+        badgeColor: theme.red
       });
     }
   };
@@ -822,10 +846,10 @@
       const env = VibDSP.envelope(sig, fs, 1050, 1950);
 
       VibPlots.drawSpectrum(document.getElementById('cv-s10b-fft'), spec.freqs, spec.mags, {
-        title: '1. Standart FFT (Rulman Frekansı Gizli · 1.5 kHz Rezonans)',
+        title: '1. Standart FFT (rulman frekansı görünmüyor)',
         fMax: 2000, xUnit: 'Hz', color: theme.cyan,
-        band: [1050, 1950], bandLabel: 'Zarf Filtresi (1.05–1.95 kHz)',
-        markers: [{ freq: f.fr, label: '1X', color: theme.green }, { freq: fRes, label: 'Rulman Rezonansı', color: theme.amber }],
+        band: [1050, 1950], bandLabel: 'Zarf filtresi (1.05–1.95 kHz)',
+        markers: [{ freq: f.fr, label: '1X', color: theme.green }, { freq: fRes, label: 'Rulman rezonansı', color: theme.amber }],
         badge: 'Kurtosis: ' + spec.stats.kurtosis.toFixed(1)
       });
 
@@ -836,12 +860,12 @@
       else if (fault === 'ftf') envMarkers.push({ freq: f.ftf, label: 'FTF', color: theme.red }, { freq: 2 * f.ftf, label: '2×FTF', color: theme.amber });
 
       VibPlots.drawSpectrum(document.getElementById('cv-s10b-env'), env.freqs, env.mags, {
-        title: '2. Hilbert Zarf (Envelope) Spektrumu — Arıza İmzası Netleşir!',
+        title: '2. Hilbert zarf (envelope) spektrumu',
         fMax: Math.max(450, targetFreq * 3.2), xUnit: 'Hz',
         color: fault === 'normal' ? theme.green : theme.amber,
         fillColor: fault === 'normal' ? 'rgba(16,185,129,0.16)' : theme.amberFill,
         markers: envMarkers,
-        badge: fault === 'bpfi' ? '±1X Yük Bölgesi Yan Bantları!' : (fault === 'bpfo' ? 'Yan Bantsız Temiz BPFO' : '')
+        badge: fault === 'bpfi' ? '±1X yük bölgesi yan bantları' : (fault === 'bpfo' ? 'Yan bantsız BPFO' : '')
       });
     }
   };
@@ -850,13 +874,13 @@
      SLIDE 11: 3D AVIATION 3-BLADE CARBON PROPELLER & THRUST SYSTEM
      ======================================================================== */
   Slides.slide11 = {
-    engRpm: 4400, ratio: 2.2, load: 0.75, fault: 'pitch', view: null, parts: null,
+    engRpm: 4400, ratio: 49 / 29, load: 0.75, fault: 'pitch', view: null, parts: null,
     init: function () {
       const view = Vib3D.createScene({ camPos: [5.0, 1.3, 7.4], target: [-0.45, 0.0, 0], fov: 37, gridY: -2.75 });
       const M = Vib3D.mats(), mech = Vib3D.mech;
       const V2 = (x, y) => new THREE.Vector2(x, y);
 
-      // Engine / PSRU nose case (cast) with thrust-bearing housing
+      // Engine / reduction-gear nose case (cast) with thrust-bearing housing
       const NP = [V2(0, -2.7), V2(0.80, -2.7), V2(0.84, -2.64), V2(0.84, -2.0), V2(0.80, -1.94), V2(0.74, -1.94), V2(0.74, -1.70), V2(0.66, -1.55), V2(0.54, -1.05), V2(0.52, -0.62), V2(0.62, -0.58), V2(0.62, -0.40), V2(0.40, -0.36), V2(0.24, -0.30), V2(0, -0.30)];
       const noseCase = mech.lathe(NP, { mat: M.castDark, segs: 64, smooth: 25 });
       noseCase.rotation.z = -Math.PI / 2;
@@ -922,33 +946,32 @@
       this.parts = { propRoot, bladeWraps, faultMass, crackBand, thrustRing, axialArrow, slipRings, prop };
 
       const slRpm = document.getElementById('s11p-rpm');
-      const slRat = document.getElementById('s11p-ratio');
       const slLoad = document.getElementById('s11p-load');
       const upd = () => {
         if (slRpm) { this.engRpm = parseInt(slRpm.value, 10); const o = document.getElementById('s11p-rpm-out'); if (o) o.textContent = this.engRpm + ' RPM'; }
-        if (slRat) { this.ratio = parseFloat(slRat.value); const o = document.getElementById('s11p-ratio-out'); if (o) o.textContent = 'i = ' + this.ratio.toFixed(2); }
         if (slLoad) { this.load = parseFloat(slLoad.value); const o = document.getElementById('s11p-load-out'); if (o) o.textContent = Math.round(this.load * 100) + '% Tork'; }
         const fp = (this.engRpm / this.ratio) / 60;
         const meta = document.getElementById('s11p-meta');
-        if (meta) meta.innerHTML = '<span>Pervane: ' + Math.round(this.engRpm / this.ratio) + ' RPM</span><span class="text-cyan">1X f<sub>p</sub> = ' + fp.toFixed(1) + ' Hz</span><span class="text-amber">BPF (3 pal) = ' + (3 * fp).toFixed(1) + ' Hz</span>';
+        if (meta) meta.innerHTML = '<span>i = 49/29 = 1.69</span><span>Pervane: ' + Math.round(this.engRpm / this.ratio) + ' RPM</span><span class="text-cyan">1X f<sub>p</sub> = ' + fp.toFixed(1) + ' Hz</span><span class="text-amber">BPF (3 pal) = ' + (3 * fp).toFixed(1) + ' Hz</span>';
       };
-      [slRpm, slRat, slLoad].forEach(el => { if (el) el.addEventListener('input', upd); });
+      [slRpm, slLoad].forEach(el => { if (el) el.addEventListener('input', upd); });
       upd();
 
       const notes = {
-        mass:   'Statik / Dinamik Kütle Dengesizliği: 1X f_p RADYAL yönde baskındır, RPM² ile büyür, ancak GAZ/TORK YÜKÜNDEN BAĞIMSIZDIR! Dinamik balans ile düzeltilir.',
-        pitch:  'Aerodinamik Hatve Farkı (Blade Pitch / Track Error): Pallerden birinin açısı farklı olduğunda itki dengesizleşir → 1X f_p EKSENEL yönde fırlar ve GAZ/TORK SÜRGÜSÜNÜ ARTIRDIKÇA hızla büyür!',
-        bpf:    'Pal Geçiş Frekansı (BPF = 3×f_p): Pal uçlarının kaporta/gövde önünden geçerken yarattığı aerodinamik basınç darbesi. BPF ve 2×BPF yükselir.',
-        crack:  'Pal Çatlağı / Delaminasyon / FOD / Buzlanma: Ani 1X f_p & faz kayması + pal eğilme doğal frekansında düşüş ve 2X f_p artışı.',
-        hub:    'Pervane Göbeği Boşluğu / Şaft Eğilmesi: 1X ve 2X f_p hem radyal hem eksenel yükselir; faz açısı kararsız biçimde gezer (phase wander).',
-        thrust: 'İtki (Thrust) Rulmanı Hasarı: Çekme yükünü taşıyan eksenel rulmanda hasar başladığında EKSENEL sensörün Zarf spektrumunda BPFO/BPFI belirir.'
+        mass:   'Kütle dengesizliği: 1X f_p radyal yönde baskındır ve devrin karesiyle büyür; motor yükünden (torktan) bağımsızdır. Dinamik balans ile giderilir.',
+        pitch:  'Pal açısı (pitch / track) farkı: Pallerden biri farklı açıdaysa itki dengesizleşir. 1X f_p eksenel yönde yükselir ve tork arttıkça büyür.',
+        bpf:    'Pal geçiş frekansı (BPF = 3·f_p): Pal uçları gövde ve kaporta önünden geçerken basınç darbesi oluşturur. BPF ve 2·BPF yükselir.',
+        crack:  'Pal çatlağı, delaminasyon, FOD veya buzlanma: 1X f_p genliği ve fazı değişir; palin eğilme doğal frekansı düşer, 2X f_p artar.',
+        hub:    'Göbek boşluğu / şaft eğilmesi: 1X ve 2X f_p hem radyal hem eksenel yükselir; faz açısı kararsız gezinir.',
+        thrust: 'İtki rulmanı hasarı: Eksenel yükü taşıyan rulmanda hasar başladığında eksenel sensörün zarf spektrumunda BPFO / BPFI belirir.'
       };
+      const setNote = () => { const el = document.getElementById('s11p-note'); if (el) el.textContent = notes[this.fault] || ''; };
+      setNote();
       document.querySelectorAll('[data-s11p-fault]').forEach(btn => {
         btn.addEventListener('click', () => {
           this.fault = btn.getAttribute('data-s11p-fault');
           document.querySelectorAll('[data-s11p-fault]').forEach(b => b.classList.toggle('active', b === btn));
-          const el = document.getElementById('s11p-note');
-          if (el) el.textContent = notes[this.fault] || '';
+          setNote();
         });
       });
     },
@@ -1024,15 +1047,15 @@
         { freq: 2 * fp, label: '2X fp', color: (fault === 'hub' || fault === 'crack') ? theme.amber : theme.muted },
         { freq: bpf, label: 'BPF (3X)', color: fault === 'bpf' ? theme.red : theme.green }
       ];
-      if (fault === 'thrust') commonMarkers.push({ freq: 4.2 * fp, label: 'İtki Rulm. BPFO', color: theme.red });
+      if (fault === 'thrust') commonMarkers.push({ freq: 4.2 * fp, label: 'İtki rulm. BPFO', color: theme.red });
 
       VibPlots.drawSpectrum(document.getElementById('cv-s11p-rad'), radSpec.freqs, radSpec.mags, {
-        title: 'RADYAL Sensör Spektrumu — Kütle Dengesizliğine Duyarlı',
+        title: 'Radyal sensör spektrumu',
         fMax: maxF, yMax: 3.4, xUnit: 'Hz', color: theme.cyan, fillColor: theme.cyanFill,
         markers: commonMarkers, badge: 'Radyal RMS: ' + radSpec.stats.rms.toFixed(2)
       });
       VibPlots.drawSpectrum(document.getElementById('cv-s11p-ax'), axSpec.freqs, axSpec.mags, {
-        title: 'EKSENEL (Axial) Sensör Spektrumu — Hatve Hatası & İtki Rulmanı',
+        title: 'Eksenel sensör spektrumu',
         fMax: maxF, yMax: 3.4, xUnit: 'Hz', color: theme.amber, fillColor: theme.amberFill,
         markers: commonMarkers, badge: 'Eksenel RMS: ' + axSpec.stats.rms.toFixed(2),
         badgeColor: axSpec.stats.rms > radSpec.stats.rms * 1.15 ? theme.red : theme.amber

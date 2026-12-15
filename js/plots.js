@@ -8,44 +8,23 @@
   const VibPlots = {};
 
   function getTheme() {
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    if (isLight) {
-      return {
-        bg: '#ffffff',
-        bgSubtle: '#f8fafc',
-        grid: 'rgba(15, 23, 42, 0.08)',
-        gridStrong: 'rgba(15, 23, 42, 0.18)',
-        axis: '#475569',
-        text: '#0f172a',
-        muted: '#64748b',
-        cyan: '#0284c7',
-        cyanFill: 'rgba(2, 132, 199, 0.14)',
-        amber: '#d97706',
-        amberFill: 'rgba(217, 119, 6, 0.16)',
-        red: '#dc2626',
-        green: '#059669',
-        purple: '#7c3aed',
-        badgeBg: 'rgba(241, 245, 249, 0.92)',
-        badgeBorder: 'rgba(15, 23, 42, 0.14)'
-      };
-    }
     return {
-      bg: '#0c1322',
-      bgSubtle: '#111a2e',
-      grid: 'rgba(148, 163, 184, 0.10)',
-      gridStrong: 'rgba(148, 163, 184, 0.24)',
-      axis: '#94a3b8',
-      text: '#f1f5f9',
-      muted: '#94a3b8',
-      cyan: '#38bdf8',
-      cyanFill: 'rgba(56, 189, 248, 0.18)',
-      amber: '#fbbf24',
-      amberFill: 'rgba(251, 191, 36, 0.18)',
-      red: '#f87171',
-      green: '#34d399',
-      purple: '#a78bfa',
-      badgeBg: 'rgba(15, 23, 42, 0.85)',
-      badgeBorder: 'rgba(148, 163, 184, 0.22)'
+      bg: '#ffffff',
+      bgSubtle: '#f6f7f9',
+      grid: 'rgba(28, 32, 38, 0.08)',
+      gridStrong: 'rgba(28, 32, 38, 0.30)',
+      axis: '#3c434d',
+      text: '#1c2026',
+      muted: '#6a717c',
+      cyan: '#1f5fa8',
+      cyanFill: 'rgba(31, 95, 168, 0.10)',
+      amber: '#c0611a',
+      amberFill: 'rgba(192, 97, 26, 0.10)',
+      red: '#b3261e',
+      green: '#2e7d32',
+      purple: '#5b3f8c',
+      badgeBg: 'rgba(255, 255, 255, 0.92)',
+      badgeBorder: 'rgba(28, 32, 38, 0.18)'
     };
   }
 
@@ -56,10 +35,9 @@
    */
   VibPlots.prepCanvas = function (canvas) {
     if (!canvas) return null;
-    const rect = canvas.getBoundingClientRect();
-    const w = Math.max(100, Math.floor(rect.width));
-    const h = Math.max(60, Math.floor(rect.height));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(100, Math.floor(canvas.clientWidth));
+    const h = Math.max(60, Math.floor(canvas.clientHeight));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2) * Math.max(0.5, global.VibStageScale || 1);
     if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
@@ -78,7 +56,7 @@
     const { ctx, w, h, theme } = p;
     opts = opts || {};
 
-    const padL = 52, padR = 16, padT = 32, padB = 28;
+    const padL = 56, padR = 18, padT = 34, padB = 28;
     const pw = w - padL - padR;
     const ph = h - padT - padB;
 
@@ -103,6 +81,9 @@
     }
     ctx.stroke();
 
+    ctx.strokeStyle = theme.gridStrong;
+    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+
     // Zero line
     const zeroY = padT + ph / 2;
     ctx.strokeStyle = theme.gridStrong;
@@ -125,7 +106,7 @@
     if (opts.vMarkers && opts.xMax) {
       ctx.save();
       ctx.setLineDash([4, 3]);
-      ctx.font = '700 11px system-ui, -apple-system, sans-serif';
+      ctx.font = '600 12px Segoe UI, Calibri, Arial, sans-serif';
       for (const m of opts.vMarkers) {
         const mx = padL + (m.x / opts.xMax) * pw;
         if (mx < padL || mx > padL + pw) continue;
@@ -158,28 +139,42 @@
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       const len = opts.overlay.length;
+      let pen0 = false;
       for (let i = 0; i < len; i++) {
-        const x = padL + (i / (len - 1)) * pw;
+        const u = i / (len - 1);
+        if (typeof opts.sweep === 'number' && u > opts.sweep && u < opts.sweep + 0.025) { pen0 = false; continue; }
+        const x = padL + u * pw;
         const y = zeroY - (opts.overlay[i] / maxVal) * (ph * 0.46);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        if (!pen0) { ctx.moveTo(x, y); pen0 = true; } else ctx.lineTo(x, y);
       }
       ctx.stroke();
     }
 
-    // Main trace
+    // Main trace. With opts.sweep (0..1) the record is drawn like a sweeping
+    // monitor: new data is written left→right up to the cursor, a short blank
+    // gap follows, and the rest is the previous sweep.
     ctx.strokeStyle = opts.color || theme.cyan;
-    ctx.lineWidth = opts.lineWidth || 1.6;
+    ctx.lineWidth = opts.lineWidth || 1.5;
     ctx.beginPath();
     const len = samples.length;
     const step = Math.max(1, Math.floor(len / Math.max(pw * 2, 400)));
+    const hasSweep = typeof opts.sweep === 'number';
+    const gap = 0.025;
+    let pen = false;
     for (let i = 0; i < len; i += step) {
-      const x = padL + (i / (len - 1)) * pw;
+      const u = i / (len - 1);
+      if (hasSweep && u > opts.sweep && u < opts.sweep + gap) { pen = false; continue; }
+      const x = padL + u * pw;
       const y = zeroY - (samples[i] / maxVal) * (ph * 0.46);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+      if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y);
     }
     ctx.stroke();
+    if (hasSweep) {
+      const cx = padL + opts.sweep * pw;
+      ctx.strokeStyle = theme.gridStrong;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + ph); ctx.stroke();
+    }
 
     // Playhead cursor if provided (0..1)
     if (typeof opts.cursor === 'number') {
@@ -194,7 +189,7 @@
 
     // Axes labels
     ctx.fillStyle = theme.muted;
-    ctx.font = '600 11.5px ui-monospace, SFMono-Regular, Consolas, monospace';
+    ctx.font = '400 12.5px Segoe UI, Calibri, Arial, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText('+' + maxVal.toFixed(1), padL - 6, padT + 9);
     ctx.fillText('0', padL - 6, zeroY + 4);
@@ -212,22 +207,18 @@
 
     // Title
     ctx.fillStyle = theme.text;
-    ctx.font = '700 13.5px system-ui, -apple-system, sans-serif';
+    ctx.font = '600 15px Segoe UI, Calibri, Arial, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(opts.title || 'Zaman Sinyali', padL, 20);
 
     // Optional metric badge (RMS / Kurtosis)
     if (opts.badge) {
-      ctx.font = '700 11.5px ui-monospace, SFMono-Regular, Consolas, monospace';
+      ctx.font = '600 12.5px Segoe UI, Calibri, Arial, sans-serif';
       const tw = ctx.measureText(opts.badge).width + 14;
       const bx = w - padR - tw;
       const by = 5;
-      ctx.fillStyle = theme.badgeBg;
-      ctx.strokeStyle = theme.badgeBorder;
-      ctx.lineWidth = 1;
-      roundRect(ctx, bx, by, tw, 20, 5);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = theme.bgSubtle;
+      ctx.fillRect(bx, by, tw, 21);
       ctx.fillStyle = opts.badgeColor || theme.cyan;
       ctx.textAlign = 'left';
       ctx.fillText(opts.badge, bx + 7, by + 14);
@@ -243,7 +234,7 @@
     const { ctx, w, h, theme } = p;
     opts = opts || {};
 
-    const padL = 52, padR = 16, padT = 32, padB = 28;
+    const padL = 56, padR = 18, padT = 34, padB = 28;
     const pw = w - padL - padR;
     const ph = h - padT - padB;
 
@@ -251,6 +242,8 @@
     const xScale = opts.orderDivisor ? 1 / opts.orderDivisor : 1; // Hz -> Order
     const xUnit = opts.xUnit || (opts.orderDivisor ? 'X (Order)' : 'Hz');
     const fMaxDisp = opts.fMax || freqs[freqs.length - 1] * xScale;
+    const fMinDisp = opts.fMin || 0, fSpan = fMaxDisp - fMinDisp;
+    const toX = f => padL + ((f - fMinDisp) / fSpan) * pw;
 
     ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, w, h);
@@ -272,15 +265,18 @@
     }
     ctx.stroke();
 
+    ctx.strokeStyle = theme.gridStrong;
+    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+
     // Optional shaded resonance / bandpass region
     if (opts.band) {
-      const x1 = padL + Math.max(0, Math.min(1, (opts.band[0] * xScale) / fMaxDisp)) * pw;
-      const x2 = padL + Math.max(0, Math.min(1, (opts.band[1] * xScale) / fMaxDisp)) * pw;
+      const x1 = padL + Math.max(0, Math.min(1, (opts.band[0] * xScale - fMinDisp) / fSpan)) * pw;
+      const x2 = padL + Math.max(0, Math.min(1, (opts.band[1] * xScale - fMinDisp) / fSpan)) * pw;
       ctx.fillStyle = theme.amberFill;
       ctx.fillRect(x1, padT, Math.max(2, x2 - x1), ph);
       if (opts.bandLabel) {
         ctx.fillStyle = theme.amber;
-        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.font = '600 12px Segoe UI, Calibri, Arial, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(opts.bandLabel, (x1 + x2) / 2, padT + ph - 6);
       }
@@ -293,6 +289,7 @@
     if (!isDb && !yMax) {
       for (let i = 1; i < freqs.length; i++) {
         if (freqs[i] * xScale > fMaxDisp) break;
+        if (freqs[i] * xScale < fMinDisp) continue;
         if (mags[i] > yMax) yMax = mags[i];
       }
       yMax = Math.max(yMax * 1.25, 0.5);
@@ -318,7 +315,8 @@
     for (let i = 1; i < freqs.length; i++) {
       const fx = freqs[i] * xScale;
       if (fx > fMaxDisp) break;
-      const x = padL + (fx / fMaxDisp) * pw;
+      if (fx < fMinDisp) continue;
+      const x = toX(fx);
       const y = valToY(mags[i]);
       ctx.lineTo(x, y);
       lastX = x;
@@ -332,7 +330,8 @@
     for (let i = 1; i < freqs.length; i++) {
       const fx = freqs[i] * xScale;
       if (fx > fMaxDisp) break;
-      const x = padL + (fx / fMaxDisp) * pw;
+      if (fx < fMinDisp) continue;
+      const x = toX(fx);
       const y = valToY(mags[i]);
       if (i === 1) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
@@ -344,11 +343,11 @@
     // Markers (Fault frequency indicators)
     if (opts.markers && opts.markers.length) {
       const placed = [];
-      ctx.font = '700 11px ui-monospace, SFMono-Regular, Consolas, monospace';
+      ctx.font = '600 12px Segoe UI, Calibri, Arial, sans-serif';
       for (const m of opts.markers) {
         const fx = m.freq * xScale;
-        if (fx <= 0 || fx > fMaxDisp) continue;
-        const mx = padL + (fx / fMaxDisp) * pw;
+        if (fx <= fMinDisp || fx > fMaxDisp) continue;
+        const mx = toX(fx);
         const col = m.color || theme.amber;
 
         ctx.save();
@@ -383,14 +382,10 @@
           if (ly < padT + ph - 20) {
             placed.push({ x: lx, y: ly, w: tw });
             ctx.fillStyle = theme.badgeBg;
-            ctx.strokeStyle = col;
-            ctx.lineWidth = 1.1;
-            roundRect(ctx, lx, ly, tw, 16, 4);
-            ctx.fill();
-            ctx.stroke();
+            ctx.fillRect(lx, ly, tw, 17);
             ctx.fillStyle = col;
             ctx.textAlign = 'center';
-            ctx.fillText(m.label, lx + tw / 2, ly + 11.5);
+            ctx.fillText(m.label, lx + tw / 2, ly + 12.5);
           }
         }
       }
@@ -398,7 +393,7 @@
 
     // Y Axis labels
     ctx.fillStyle = theme.muted;
-    ctx.font = '600 11.5px ui-monospace, SFMono-Regular, Consolas, monospace';
+    ctx.font = '400 12.5px Segoe UI, Calibri, Arial, sans-serif';
     ctx.textAlign = 'right';
     if (isDb) {
       ctx.fillText(dbCeil + ' dB', padL - 6, padT + 9);
@@ -413,7 +408,7 @@
     // X Axis labels
     ctx.textAlign = 'center';
     for (let i = 0; i <= xDivs; i++) {
-      const val = (fMaxDisp * i) / xDivs;
+      const val = fMinDisp + (fSpan * i) / xDivs;
       const x = padL + (pw * i) / xDivs;
       const numStr = val >= 100 ? val.toFixed(0) : (val % 1 === 0 ? val.toFixed(0) : val.toFixed(1));
       const txt = i === xDivs ? numStr + ' ' + xUnit : numStr;
@@ -422,21 +417,17 @@
 
     // Title
     ctx.fillStyle = theme.text;
-    ctx.font = '700 13.5px system-ui, -apple-system, sans-serif';
+    ctx.font = '600 15px Segoe UI, Calibri, Arial, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(opts.title || 'FFT Spektrumu', padL, 20);
 
     if (opts.badge) {
-      ctx.font = '700 11.5px ui-monospace, SFMono-Regular, Consolas, monospace';
+      ctx.font = '600 12.5px Segoe UI, Calibri, Arial, sans-serif';
       const tw = ctx.measureText(opts.badge).width + 14;
       const bx = w - padR - tw;
       const by = 5;
-      ctx.fillStyle = theme.badgeBg;
-      ctx.strokeStyle = theme.badgeBorder;
-      ctx.lineWidth = 1;
-      roundRect(ctx, bx, by, tw, 20, 5);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = theme.bgSubtle;
+      ctx.fillRect(bx, by, tw, 21);
       ctx.fillStyle = opts.badgeColor || lineColor;
       ctx.textAlign = 'left';
       ctx.fillText(opts.badge, bx + 7, by + 14);
@@ -500,7 +491,7 @@
     }
 
     ctx.fillStyle = theme.text;
-    ctx.font = '700 13.5px system-ui, sans-serif';
+    ctx.font = '600 15px Segoe UI, Calibri, Arial, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(opts.title || 'Mil Yörüngesi (Orbit)', 12, 20);
   };

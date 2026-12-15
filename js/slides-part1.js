@@ -1,6 +1,5 @@
 /* ==========================================================================
    js/slides-part1.js — Slides 1 to 6 (Spacious 16-Slide High-Realism 3D Edition)
-   1. 3D Full Aviation Powertrain (Hero)
    2. Qualification vs Diagnostics Concept (Executive)
    3. Live Stethoscope Proof (Green Overall RMS + Hidden Bearing Fault)
    4. 3D F-16 9g Maneuver vs 3D Engine Block Physics Lab
@@ -11,70 +10,6 @@
   'use strict';
 
   const Slides = (global.VibSlides = global.VibSlides || {});
-
-  /* ========================================================================
-     SLIDE 1: 3D FULL AVIATION POWERTRAIN (ENGINE + PSRU + CARBON PROPELLER)
-     ======================================================================== */
-  Slides.slide1 = {
-    view: null,
-    parts: null,
-    init: function () {
-      const view = Vib3D.createScene({ camPos: [1.9, 1.9, 8.5], target: [-0.7, 0.72, 0], fov: 34, gridY: -1.62 });
-      const M = Vib3D.mats(), mech = Vib3D.mech;
-      const root = new THREE.Group();
-      view.scene.add(root);
-
-      const crankY = -0.35, gbX = 0.42;
-      // 4-cylinder cut-away engine (crank axis = X)
-      const eng = mech.inlineEngine({ n: 4, spacing: 1.0, x0: -3.75, rc: 0.38, L: 1.18, bore: 0.34, rPin: 0.115, rMain: 0.14, crankY, crankMin: -4.6, crankMax: gbX + 0.12 });
-      root.add(eng.root);
-
-      // Rear flywheel with starter ring gear
-      const fly = mech.gear(64, 0.022, 0.10, { material: M.darkSteel, holes: 6, boreR: 0.14 });
-      const flyW = new THREE.Group(); flyW.rotation.y = Math.PI / 2; flyW.position.set(-4.5, crankY, 0); flyW.add(fly);
-      root.add(flyW);
-
-      // PSRU reduction gearbox (cut-away), pinion on crank nose
-      const psru = mech.psru({ z1: 17, z2: 34, m: 0.068, width: 0.30 });
-      psru.group.position.set(gbX, crankY, 0);
-      root.add(psru.group);
-
-      // Propeller shaft, nose bearing housing & 3-blade propeller
-      const shaftY = crankY + psru.a;
-      const nose = mech.cylX(0.30, 0.95, M.castAlu, 40, 0.42);
-      nose.position.set(gbX + 0.80, shaftY, 0);
-      const flange = mech.cylX(0.36, 0.08, M.steel, 40);
-      flange.position.set(gbX + 1.33, shaftY, 0);
-      root.add(nose, flange);
-      const prop = mech.propeller({ len: 1.95, hubR: 0.34, n: 3 });
-      prop.group.position.set(gbX + 1.58, shaftY, 0);
-      root.add(prop.group);
-
-      // Stud-mounted accelerometers
-      const sEng = mech.accelerometer(1.0, M.anodizedCyan);
-      sEng.position.set(eng.dims.cylXs[1], eng.dims.yRoof + 0.52, -0.18);
-      const sGb = mech.accelerometer(1.0, M.alertAmber);
-      sGb.position.set(gbX, shaftY + psru.R2, -0.25);
-      const sNose = mech.accelerometer(1.0, M.sensorGreen);
-      sNose.position.set(gbX + 0.80, shaftY + 0.36, -0.05);
-      root.add(sEng, sGb, sNose);
-
-      this.view = view;
-      this.parts = { eng, psru, prop, flyW };
-    },
-    render: function (t) {
-      if (!this.view) return;
-      const p = this.parts;
-      const w = 3.4;
-      // 2X firing-torque ripple of a 4-cylinder (instantaneous angular speed)
-      const theta = w * t + 0.035 * Math.sin(2 * w * t);
-      p.eng.update(theta, {});
-      p.flyW.rotation.x = theta;
-      const propAng = p.psru.update(theta);
-      p.prop.group.rotation.x = propAng;
-      Vib3D.mount('three-hero', this.view);
-    }
-  };
 
   /* ========================================================================
      SLIDE 2: EXECUTIVE CONCEPT COMPARISON (NO CRAMPED PLOTS HERE!)
@@ -131,41 +66,41 @@
         if (mode === 'structural') {
           kpiRms.textContent = rmsVal.toFixed(1) + ' mm/s RMS';
           kpiRms.className = 'kpi-val text-red';
-          kpiStatus.textContent = 'ALARM (Limit > 7.1 mm/s)';
+          kpiStatus.textContent = 'ALARM (sınır 7.1 mm/s)';
           kpiStatus.className = 'kpi-pill pill-red';
-          kpiDiag.textContent = 'Yüksek genel titreşim: 100 Hz (2X) braket rezonansı. Rulman ve dişli tamamen SAĞLIKLI — bu bir yapısal dayanım/izolasyon konusudur.';
+          kpiDiag.textContent = 'Genel titreşim yüksek: 100 Hz (2X) braket rezonansı. Rulman ve dişliler sağlam; bu bir yapısal dayanım ve yalıtım konusudur, arıza değil.';
         } else {
           kpiRms.textContent = rmsVal.toFixed(1) + ' mm/s RMS';
           kpiRms.className = 'kpi-val text-green';
-          kpiStatus.textContent = 'NORMAL (Limit < 4.5 mm/s)';
+          kpiStatus.textContent = 'NORMAL (sınır 4.5 mm/s)';
           kpiStatus.className = 'kpi-pill pill-green';
-          kpiDiag.textContent = 'Genel RMS tamamen YEŞİL bölgede! Ancak Zarf (Envelope) spektrumunda 138 Hz (BPFO) ve katları fırlamış → Rulmanda erken çukurcuklanma (spall) YAKALANDI!';
+          kpiDiag.textContent = 'Genel RMS normal bölgede. Zarf spektrumunda ise 138 Hz (BPFO) ve katları belirgin: rulman dış bileziğinde erken çukurcuklanma (spall) başlamış.';
         }
       }
 
       const theme = VibPlots.theme();
       VibPlots.drawSpectrum(document.getElementById('cv-s3-fft'), spec.freqs, spec.mags, {
-        title: '1. Standart FFT (Genel Seviye Bakışı)',
+        title: 'Standart FFT spektrumu',
         fMax: 1800, xUnit: 'Hz',
         color: mode === 'structural' ? theme.red : theme.cyan,
-        fillColor: mode === 'structural' ? 'rgba(239,68,68,0.18)' : theme.cyanFill,
-        band: [950, 1850], bandLabel: 'Zarf Bandı (950–1850 Hz)',
+        fillColor: mode === 'structural' ? 'rgba(179,38,30,0.10)' : theme.cyanFill,
+        band: [950, 1850], bandLabel: 'Zarf bandı 950–1850 Hz',
         markers: mode === 'structural'
-          ? [{ freq: 100, label: '2X Rezonans (100 Hz)', color: theme.red }]
-          : [{ freq: 100, label: '2X Normal', color: theme.green }, { freq: 1350, label: 'Rulman Rezonans Bölgesi', color: theme.amber }],
+          ? [{ freq: 100, label: '2X rezonans', color: theme.red }]
+          : [{ freq: 100, label: '2X Normal', color: theme.green }, { freq: 1350, label: 'Rulman rezonans bölgesi', color: theme.amber }],
         badge: 'RMS: ' + rmsVal.toFixed(1) + ' mm/s',
         badgeColor: mode === 'structural' ? theme.red : theme.green
       });
 
       VibPlots.drawSpectrum(document.getElementById('cv-s3-env'), env.freqs, env.mags, {
-        title: '2. Zarf (Envelope) Spektrumu — Arıza Teşhis Stetoskopu',
+        title: 'Zarf (envelope) spektrumu',
         fMax: 500, xUnit: 'Hz',
         color: mode === 'hidden_fault' ? theme.amber : theme.green,
-        fillColor: mode === 'hidden_fault' ? theme.amberFill : 'rgba(16,185,129,0.15)',
+        fillColor: mode === 'hidden_fault' ? theme.amberFill : 'rgba(46,125,50,0.10)',
         markers: mode === 'hidden_fault'
-          ? [{ freq: 138, label: 'BPFO 138 Hz!', color: theme.red }, { freq: 276, label: '2×BPFO', color: theme.amber }, { freq: 414, label: '3×BPFO', color: theme.amber }]
+          ? [{ freq: 138, label: 'BPFO 138 Hz', color: theme.red }, { freq: 276, label: '2×BPFO', color: theme.amber }, { freq: 414, label: '3×BPFO', color: theme.amber }]
           : [],
-        badge: mode === 'hidden_fault' ? 'ERKEN ARIZA TESPİTİ!' : 'ARIZA İMZASI YOK',
+        badge: mode === 'hidden_fault' ? 'Rulman arıza imzası var' : 'Arıza imzası yok',
         badgeColor: mode === 'hidden_fault' ? theme.red : theme.green
       });
     }
@@ -180,13 +115,13 @@
     view: null,
     parts: null,
     init: function () {
-      const view = Vib3D.createScene({ camPos: [0, 2.0, 7.2], target: [0, 0.15, 0], fov: 35, gridY: -1.55 });
+      const view = Vib3D.createScene({ camPos: [0, 2.1, 8.4], target: [0, 0.15, 0], fov: 35, gridY: -1.55 });
       const M = Vib3D.mats();
 
       const mech = Vib3D.mech;
       // LEFT: fighter in a sustained, coordinated 9g level turn.
       // n = 1/cos(φ) → bank φ = acos(1/9) ≈ 83.6°; lift = 9·W points to the turn centre.
-      const jetPos = new THREE.Vector3(-2.15, 0.35, 0.1);
+      const jetPos = new THREE.Vector3(-1.95, 0.35, 0.1);
       const fwd = new THREE.Vector3(-0.94, 0, -0.34).normalize();
       const hor = new THREE.Vector3(-fwd.z, 0, fwd.x).normalize();      // horizontal, toward the camera side
       if (hor.z < 0) hor.negate();
@@ -262,7 +197,7 @@
 
       // RIGHT: air-cooled cylinder on its crankcase, stud-mounted IEPE accelerometer on the head
       const engGrp = new THREE.Group();
-      engGrp.position.set(2.15, -0.15, 0);
+      engGrp.position.set(2.0, -0.15, 0);
       view.scene.add(engGrp);
       const ccShape = new THREE.Shape();
       ccShape.moveTo(-0.86, -0.42); ccShape.lineTo(0.86, -0.42); ccShape.lineTo(0.86, 0.02);
@@ -272,21 +207,12 @@
       ccGeo.translate(0, -0.5, -0.55);
       const crankcase = new THREE.Mesh(ccGeo, M.castDark);
       engGrp.add(crankcase);
-      const bore = 0.33;
-      const barrel = mech.finnedBarrel({ rBore: bore, wall: 0.06, rFin: 0.62, y0: -0.38, y1: 0.42, spigot: 0.05, cut: false, finPitch: 0.07 });
-      const head = mech.finnedHead({ rBore: bore, rOuter: 0.44, rFin: 0.66, y0: 0.42, h: 0.40, cut: false, finPitch: 0.065 });
-      engGrp.add(barrel, head);
-      for (let k = 0; k < 6; k++) {
-        const a = k / 6 * Math.PI * 2 + 0.3;
-        const nut = mech.bolt(0.03, 0.08, M.steel);
-        nut.position.set(Math.cos(a) * 0.48, -0.38, Math.sin(a) * 0.48);
-        engGrp.add(nut);
-      }
-      const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.05, 24), M.castAlu);
-      boss.position.y = 0.845;
+      // water-cooled single-cylinder section: block, head, rocker cover, coolant outlet
+      const top = mech.waterCooledTop({ xs: [0], R: 0.33, yDeck: -0.38, yTop: 0.42, headH: 0.36, coverH: 0.22, cut: false, xa: -0.62, xb: 0.62, halfDepth: 0.5 });
+      engGrp.add(top);
       const accel = mech.accelerometer(1.35, M.alertAmber);
-      accel.position.y = 0.87;
-      engGrp.add(boss, accel);
+      accel.position.y = 1.0;
+      engGrp.add(accel);
 
       // Bidirectional displacement indicator
       const dispArrowUp = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.30, 14), M.sensorGreen);
@@ -306,65 +232,156 @@
 
       const slFreq = document.getElementById('s4p-freq');
       const slAcc = document.getElementById('s4p-acc');
+      this.hold = 'acc';
+      this.velMms = 15.6; this.dispUm = 0.5;
+      // slider meaning depends on which quantity is held constant
+      const sliderToVal = v => this.hold === 'acc' ? v : (this.hold === 'vel' ? v * 2 : Math.pow(10, v / 50));
+      const valToSlider = val => this.hold === 'acc' ? val : (this.hold === 'vel' ? val / 2 : 50 * Math.log10(val));
+      const syncSlider = () => {
+        const lab = document.getElementById('s4p-acc-label');
+        if (lab) lab.textContent = this.hold === 'acc' ? 'Sabit ivme a' : (this.hold === 'vel' ? 'Sabit hız v' : 'Sabit yer değiştirme x');
+        const val = this.hold === 'acc' ? this.accelG : (this.hold === 'vel' ? this.velMms : this.dispUm);
+        if (slAcc) slAcc.value = Math.max(1, Math.min(150, valToSlider(val)));
+      };
       const updateFromSliders = () => {
         this.freq = Math.pow(10, parseFloat(slFreq.value));
-        this.accelG = parseFloat(slAcc.value);
+        const v = sliderToVal(parseFloat(slAcc.value));
+        if (this.hold === 'acc') this.accelG = v; else if (this.hold === 'vel') this.velMms = v; else this.dispUm = v;
         this.updateReadouts();
       };
       if (slFreq) slFreq.addEventListener('input', updateFromSliders);
       if (slAcc) slAcc.addEventListener('input', updateFromSliders);
 
+      document.querySelectorAll('[data-s4p-hold]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          // keep the current physical state, change only what stays constant when f moves
+          const k = this.kin();
+          this.hold = btn.getAttribute('data-s4p-hold');
+          this.accelG = k.aG; this.velMms = k.vMms; this.dispUm = k.xUm;
+          document.querySelectorAll('[data-s4p-hold]').forEach(b => b.classList.toggle('active', b === btn));
+          syncSlider();
+          this.updateReadouts();
+        });
+      });
+
       document.querySelectorAll('[data-s4p-preset]').forEach(btn => {
         btn.addEventListener('click', () => {
           const p = btn.getAttribute('data-s4p-preset').split(',');
+          this.hold = 'acc';
+          document.querySelectorAll('[data-s4p-hold]').forEach(b => b.classList.toggle('active', b.getAttribute('data-s4p-hold') === 'acc'));
           this.freq = parseFloat(p[0]);
           this.accelG = parseFloat(p[1]);
           if (slFreq) slFreq.value = Math.log10(this.freq).toFixed(3);
-          if (slAcc) slAcc.value = this.accelG;
+          syncSlider();
           document.querySelectorAll('[data-s4p-preset]').forEach(b => b.classList.toggle('active', b === btn));
           this.updateReadouts();
         });
       });
+      syncSlider();
       this.updateReadouts();
     },
+    /** current a [g], v [mm/s], x [µm] from the held quantity and f */
+    kin: function () {
+      const w = 2 * Math.PI * this.freq;
+      let aMs2, vMs, xM;
+      if (this.hold === 'vel') { vMs = this.velMms / 1000; aMs2 = vMs * w; xM = vMs / w; }
+      else if (this.hold === 'disp') { xM = this.dispUm * 1e-6; aMs2 = xM * w * w; vMs = xM * w; }
+      else { aMs2 = this.accelG * 9.80665; vMs = aMs2 / w; xM = aMs2 / (w * w); }
+      return { aG: aMs2 / 9.80665, vMms: vMs * 1000, xUm: xM * 1e6, xM };
+    },
     updateReadouts: function () {
-      const f = this.freq, g = this.accelG;
-      const aMs2 = g * 9.80665;
-      const omega = 2 * Math.PI * f;
-      const xMeters = aMs2 / (omega * omega);
-      const vMms = (aMs2 / omega) * 1000;
-      const hairRatio = (xMeters * 1e6) / 75.0;
+      const f = this.freq, k = this.kin();
+      const xMeters = k.xM, vMms = k.vMms, g = k.aG;
       const fStr = f >= 1000 ? (f / 1000).toFixed(2) + ' kHz' : f.toFixed(1) + ' Hz';
-
       const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
       set('s4p-freq-out', fStr);
-      set('s4p-acc-out', g.toFixed(0) + ' g');
-
+      const gStr = g >= 100 ? g.toFixed(0) + ' g' : (g >= 1 ? g.toFixed(1) + ' g' : g.toFixed(3) + ' g');
       let dispStr;
       if (xMeters >= 1) dispStr = xMeters.toFixed(2) + ' m';
       else if (xMeters >= 1e-3) dispStr = (xMeters * 1e3).toFixed(2) + ' mm';
       else dispStr = (xMeters * 1e6).toFixed(2) + ' µm';
+      const vStr = vMms >= 1000 ? (vMms / 1000).toFixed(2) + ' m/s' : vMms.toFixed(1) + ' mm/s';
+      set('s4p-acc-out', this.hold === 'acc' ? gStr : (this.hold === 'vel' ? vStr : dispStr));
       set('s4p-disp-out', dispStr);
-      set('s4p-vel-out', vMms >= 1000 ? (vMms / 1000).toFixed(2) + ' m/s' : vMms.toFixed(1) + ' mm/s');
-      set('s4p-hud-right', 'SAĞ: MOTOR BLOĞU ' + g.toFixed(0) + 'g @ ' + fStr + ' → ±' + dispStr);
+      set('s4p-vel-out', vStr);
+      set('s4p-acc2-out', gStr);
+      set('s4p-hud-right', 'Sağ: motor bloğu ' + gStr + ' · ' + fStr + ' → ±' + dispStr);
 
-      if (hairRatio < 0.05) set('s4p-hair-out', '1/' + Math.round(1 / Math.max(hairRatio, 1e-6)) + ' Saç Teli');
-      else if (hairRatio < 1) set('s4p-hair-out', '%' + (hairRatio * 100).toFixed(0) + ' Saç Teli');
-      else set('s4p-hair-out', hairRatio.toFixed(1) + ' × Saç Teli');
+      const notes = {
+        acc: '<strong>İvme sabitken</strong> x = a/(2πf)²: frekans 10 kat artarsa yer değiştirme 100 kat azalır. Bu ters orantı yalnızca ivme sabit kaldığında geçerlidir.',
+        vel: '<strong>Hız sabitken</strong> x = v/(2πf) ve a = 2πf·v: frekans artınca yer değiştirme 1/f ile azalır, ivme f ile artar. Titreşim hızı titreşim enerjisiyle ilişkilidir (½mv²); bu yüzden ISO genel şiddet sınırları mm/s cinsindendir.',
+        disp: '<strong>Yer değiştirme sabitken</strong> a = (2πf)²·x: frekans artınca ivme f² ile büyür. Örneğin eksantriklik gibi geometrik bir zorlama genliği sabit tutar; devir arttıkça ivme hızla yükselir.'
+      };
+      const hn = document.getElementById('s4p-hold-note');
+      if (hn) hn.innerHTML = notes[this.hold] + ' Üç büyüklük arasındaki bağıntı her zaman aynıdır; hangisinin sabit kalacağını titreşimin kaynağı belirler.';
 
       const elV = document.getElementById('s4p-verdict');
       if (elV) {
         if (vMms > 120 || xMeters > 0.002) {
-          elV.textContent = 'YIKICI YAPISAL DEFORMASYON! Düşük frekansta yüksek g büyük yer değiştirme ve gerinim üretir.';
+          elV.textContent = 'Büyük yer değiştirme ve gerinim: düşük frekansta yüksek ivme, yapıyı gerçekten zorlar.';
           elV.className = 'verdict-box verdict-red';
         } else if (vMms > 25) {
-          elV.textContent = 'YÜKSEK GERİNİM / YORULMA RİSKİ: Orta frekansta hız (mm/s) ve gerinim belirgindir, uzun süreli çalışmada yorulma yaratır.';
+          elV.textContent = 'Belirgin titreşim hızı: uzun süreli çalışmada yorulma riski oluşur.';
           elV.className = 'verdict-box verdict-amber';
         } else {
-          elV.textContent = 'ELASTİK MİKRO-SALINIM (MOTOR ZARAR GÖRMEZ): İvme yüksek görünse de yer değiştirme mikron altındadır; yapısal gerinim elastik sınır içinde kalır.';
+          elV.textContent = 'Yer değiştirme mikron mertebesinde: ivme yüksek görünse de gerinim elastik sınırların çok altında kalır.';
           elV.className = 'verdict-box verdict-green';
         }
       }
+      this.drawCurve();
+    },
+    drawCurve: function () {
+      const p = VibPlots.prepCanvas(document.getElementById('cv-s4p-curve'));
+      if (!p) return;
+      const { ctx, w, h, theme } = p;
+      const padL = 56, padR = 18, padT = 30, padB = 26, pw = w - padL - padR, ph = h - padT - padB;
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      const fx = f => padL + (Math.log10(f) / 4) * pw;          // 1 Hz … 10 kHz
+      const yDec = 8;                                            // 8 decades of relative amplitude
+      const fy = r => padT + ph * (1 - (Math.log10(r) + yDec / 2) / yDec);
+      ctx.strokeStyle = theme.grid; ctx.lineWidth = 1; ctx.beginPath();
+      for (let d = 0; d <= 4; d++) { ctx.moveTo(fx(Math.pow(10, d)), padT); ctx.lineTo(fx(Math.pow(10, d)), padT + ph); }
+      for (let d = 0; d <= yDec; d += 2) { const y = padT + ph * d / yDec; ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); }
+      ctx.stroke();
+      ctx.strokeStyle = theme.gridStrong; ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+      // relative amplitude vs f, normalised to 1 at the current frequency
+      const f0 = this.freq;
+      const ex = { acc: { a: 0, v: -1, x: -2 }, vel: { a: 1, v: 0, x: -1 }, disp: { a: 2, v: 1, x: 0 } }[this.hold];
+      const lines = [
+        { k: 'x', col: theme.cyan, lab: 'Yer değiştirme x' },
+        { k: 'v', col: theme.green, lab: 'Hız v' },
+        { k: 'a', col: theme.red, lab: 'İvme a' }
+      ];
+      ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, pw, ph); ctx.clip();
+      lines.forEach(L => {
+        ctx.strokeStyle = L.col; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const f = Math.pow(10, (i / 80) * 4);
+          const r = Math.pow(f / f0, ex[L.k]);
+          const X = fx(f), Y = fy(r);
+          if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+        }
+        ctx.stroke();
+      });
+      ctx.restore();
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = theme.muted; ctx.beginPath(); ctx.moveTo(fx(f0), padT); ctx.lineTo(fx(f0), padT + ph); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = "12.5px 'Segoe UI', Calibri, Arial, sans-serif"; ctx.fillStyle = theme.muted; ctx.textAlign = 'center';
+      ['1', '10', '100', '1k', '10k Hz'].forEach((t, d) => ctx.fillText(t, Math.min(fx(Math.pow(10, d)), padL + pw - 20), h - 8));
+      ctx.textAlign = 'left'; ctx.fillStyle = theme.text; ctx.font = "600 15px 'Segoe UI', Calibri, Arial, sans-serif";
+      ctx.fillText('Seçili frekansa göre bağıl genlik (log–log)', padL, 20);
+      ctx.font = "13px 'Segoe UI', Calibri, Arial, sans-serif";
+      const slope = e => e === 0 ? 'sabit' : (e > 0 ? '∝ f' + (e === 2 ? '²' : '') : '∝ 1/f' + (e === -2 ? '²' : ''));
+      // legend box (bottom-left, where the curves meet the frame least)
+      const lx = padL + 10, ly = padT + ph - 76;
+      ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(lx - 4, ly - 4, 232, 70);
+      ctx.strokeStyle = theme.grid; ctx.strokeRect(lx - 4, ly - 4, 232, 70);
+      lines.forEach((L, i) => {
+        const yy = ly + 12 + i * 21;
+        ctx.strokeStyle = L.col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(lx + 4, yy - 4); ctx.lineTo(lx + 26, yy - 4); ctx.stroke();
+        ctx.fillStyle = theme.text; ctx.fillText(L.lab + ' ' + slope(ex[L.k]), lx + 34, yy);
+      });
+      ctx.save(); ctx.translate(16, padT + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillStyle = theme.muted;
+      ctx.fillText('bağıl genlik (log)', 0, 0); ctx.restore();
     },
     render: function (t) {
       if (!this.view) return;
@@ -410,7 +427,7 @@
       });
       sp.needsUpdate = true;
 
-      const xUm = ((this.accelG * 9.80665) / Math.pow(2 * Math.PI * this.freq, 2)) * 1e6;
+      const xUm = this.kin().xUm;
       const visAmp = Math.max(0.012, Math.min(0.68, Math.log10(Math.max(xUm, 0.05) + 1) * 0.17));
       const visSpeed = Math.min(48, 3.2 + Math.log10(Math.max(this.freq, 1)) * 11);
       p.engGrp.position.y = -0.15 + Math.sin(t * visSpeed) * visAmp;
@@ -422,6 +439,7 @@
       p.dispGrp.scale.set(1, Math.max(0.28, visAmp * 2.2), 1);
 
       Vib3D.mount('three-s4p', this.view);
+      this.drawCurve();
     }
   };
 
@@ -509,6 +527,17 @@
       bind('s5s-f3', 'f3', 's5s-f3-out', ' Hz'); bind('s5s-a3', 'a3', 's5s-a3-out', '');
       bind('s5s-noise', 'noise', 's5s-noise-out', '');
 
+      this.on = { 1: true, 2: true, 3: true };
+      document.querySelectorAll('[data-s5s-on]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.getAttribute('data-s5s-on');
+          this.on[k] = !this.on[k];
+          btn.classList.toggle('active', this.on[k]);
+          btn.classList.toggle('off', !this.on[k]);
+          btn.textContent = 'f' + '₀₁₂₃'[k] + (this.on[k] ? ' açık' : ' kapalı');
+        });
+      });
+
       const chkDb = document.getElementById('s5s-db');
       if (chkDb) chkDb.addEventListener('change', () => { this.dB = chkDb.checked; });
       const chkEnv = document.getElementById('s5s-env');
@@ -536,79 +565,70 @@
       });
     },
     render: function (t) {
-      const N = 1024, fs = 2048, sig = new Float64Array(N), rand = VibDSP.prng(404), ph = t * 1.4;
-      if (this.mode === 'am') {
-        for (let i = 0; i < N; i++) {
-          const ti = i / fs;
-          sig[i] = this.a1 * (1 + this.a2 * Math.cos(2 * Math.PI * this.f2 * ti + ph)) * Math.sin(2 * Math.PI * this.f1 * ti + ph * 2) +
-                   this.a3 * Math.sin(2 * Math.PI * this.f3 * ti) + this.noise * VibDSP.gauss(rand);
+      const N = 1024, fs = 2048, TWO = 2 * Math.PI;
+      const e1 = this.on[1] ? 1 : 0, e2 = this.on[2] ? 1 : 0, e3 = this.on[3] ? 1 : 0;
+      const a1 = this.a1, a2 = this.a2, a3 = this.a3, f1 = this.f1, f2 = this.f2, f3 = this.f3, mode = this.mode, nz = this.noise;
+      // deterministic part as a function of continuous time
+      const clean = ti => {
+        if (mode === 'am') {
+          return e1 * a1 * (1 + e2 * a2 * Math.cos(TWO * f2 * ti)) * Math.sin(TWO * f1 * ti) + e3 * a3 * Math.sin(TWO * f3 * ti + 1.3);
         }
-      } else if (this.mode === 'impulse') {
-        const period = 1 / Math.max(10, this.f1), carrier = Math.max(450, this.f3);
-        for (let i = 0; i < N; i++) {
-          const ti = i / fs, lt = ((ti + t * 0.01) % period + period) % period;
-          const imp = lt < 0.006 ? this.a1 * 1.8 * Math.exp(-lt * 650) * Math.sin(2 * Math.PI * carrier * lt) : 0;
-          sig[i] = imp + this.a2 * Math.sin(2 * Math.PI * this.f2 * ti + ph) + this.noise * VibDSP.gauss(rand);
+        if (mode === 'impulse') {
+          const period = 1 / Math.max(10, f1), carrier = Math.max(450, f3);
+          const lt = ((ti % period) + period) % period;
+          const imp = lt < 0.006 ? e1 * a1 * 1.8 * Math.exp(-lt * 650) * Math.sin(TWO * carrier * lt) : 0;
+          return imp + e2 * a2 * Math.sin(TWO * f2 * ti);
         }
-      } else {
-        for (let i = 0; i < N; i++) {
-          const ti = i / fs;
-          sig[i] = this.a1 * Math.sin(2 * Math.PI * this.f1 * ti + ph) + this.a2 * Math.sin(2 * Math.PI * this.f2 * ti + ph * 1.3) +
-                   this.a3 * Math.sin(2 * Math.PI * this.f3 * ti + ph * 1.7) + this.noise * VibDSP.gauss(rand);
-        }
-      }
+        return e1 * a1 * Math.sin(TWO * f1 * ti) + e2 * a2 * Math.sin(TWO * f2 * ti + 0.7) + e3 * a3 * Math.sin(TWO * f3 * ti + 1.3);
+      };
+      const gen = k => clean(k / fs) + nz * VibDSP.noiseAt(k, 404);
+      const L = Math.floor(fs * 0.14), sweepSec = 3.5;
+      const sw = VibDSP.sweep(gen, L, t, sweepSec);
+      const sig = VibDSP.record(gen, N, sw.k);
 
       if (this.view && this.parts) {
-        const slow = 0.05;
-        const dy = 0.22 * (this.a1 * Math.sin(t * this.f1 * slow) + this.a2 * Math.sin(t * this.f2 * slow) + this.a3 * Math.sin(t * this.f3 * slow));
-        const dx = 0.10 * this.a2 * Math.cos(t * this.f2 * slow);
+        // the mass follows the same (slowed-down) signal that is being plotted, vertical axis only
+        const tSig = (t * L) / sweepSec / fs;
+        const dy = 0.17 * clean(tSig);
         const P = this.parts;
         const y0 = 0.26 + dy;
-        P.cubeGrp.position.set(dx, y0, 0);
-        P.cubeGrp.rotation.z = -dx * 0.25;
+        P.cubeGrp.position.set(0, y0, 0);
+        P.cubeGrp.rotation.set(0, 0, 0);
         P.cubeGrp.updateMatrixWorld(true);
-        // each spring spans base cup → payload cup (follows tilt), compressed by geometry
-        const corners = [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]];
-        const v = new THREE.Vector3();
-        P.springs.forEach((sp, i) => {
-          v.set(corners[i][0], -0.43 - P.cupH, corners[i][1]);
-          P.cubeGrp.localToWorld(v);
-          sp.position.x = v.x;
-          sp.userData.setLength(Math.max(0.2, v.y - (P.yBase + P.cupH)));
-        });
+        P.springs.forEach(sp => sp.userData.setLength(Math.max(0.2, (y0 - 0.43 - P.cupH) - (P.yBase + P.cupH))));
         const rodBot = P.yBase + 0.34, rodTop = y0 - 0.43;
         P.dRod.scale.y = Math.max(0.1, (rodTop - rodBot) / 0.5);
-        P.dRod.position.set(dx, (rodTop + rodBot) / 2, 0);
+        P.dRod.position.set(0, (rodTop + rodBot) / 2, 0);
         Vib3D.mount('three-s5s', this.view);
       }
 
       const spec = VibDSP.spectrum(sig, fs), theme = VibPlots.theme();
-      VibPlots.drawWaveform(document.getElementById('cv-s5s-time'), sig.subarray(0, Math.floor(fs * 0.14)), {
-        title: 'Zaman Sinyali x(t) — Bileşenlerin Süperpozisyonu',
-        xMax: 140, xUnit: 'ms', color: theme.cyan,
-        badge: 'RMS: ' + spec.stats.rms.toFixed(2) + ' · Kurtosis: ' + spec.stats.kurtosis.toFixed(1)
+      VibPlots.drawWaveform(document.getElementById('cv-s5s-time'), sw.disp, {
+        title: 'Zaman sinyali x(t) — bileşenlerin toplamı',
+        xMax: 140, xUnit: 'ms', color: theme.cyan, sweep: sw.sweep, yMax: 3.2,
+        badge: 'RMS ' + spec.stats.rms.toFixed(2) + ' · kurtosis ' + spec.stats.kurtosis.toFixed(1)
       });
 
       if (this.showEnv) {
         const env = VibDSP.envelope(sig, fs, 420, 960);
         VibPlots.drawSpectrum(document.getElementById('cv-s5s-fft'), env.freqs, env.mags, {
-          title: 'Zarf (Envelope) Spektrumu — 420–960 Hz Demodülasyonu',
+          title: 'Zarf spektrumu (420–960 Hz bandından)',
           fMax: 300, xUnit: 'Hz', dB: this.dB, color: theme.amber, fillColor: theme.amberFill,
-          markers: [{ freq: this.f1, label: 'Darbe f1=' + this.f1 + 'Hz', color: theme.red }, { freq: this.f1 * 2, label: '2×f1', color: theme.amber }]
+          markers: [{ freq: this.f1, label: 'darbe tekrarı f₁', color: theme.red }, { freq: this.f1 * 2, label: '2×f1', color: theme.amber }]
         });
       } else {
         const markers = [];
         if (this.mode === 'am') {
-          markers.push({ freq: this.f1, label: 'Taşıyıcı ' + this.f1 + 'Hz', color: theme.cyan }, { freq: this.f1 - this.f2, label: 'f1-f2', color: theme.amber }, { freq: this.f1 + this.f2, label: 'f1+f2', color: theme.amber });
+          markers.push({ freq: this.f1, label: 'taşıyıcı f₁', color: theme.cyan }, { freq: this.f1 - this.f2, label: 'f₁−f₂', color: theme.amber }, { freq: this.f1 + this.f2, label: 'f₁+f₂', color: theme.amber });
         } else if (this.mode === 'impulse') {
-          markers.push({ freq: this.f2, label: 'f2=' + this.f2 + 'Hz', color: theme.green }, { freq: Math.max(450, this.f3), label: 'Rezonans Taşıyıcı', color: theme.amber });
+          markers.push({ freq: this.f2, label: 'f₂', color: theme.green }, { freq: Math.max(450, this.f3), label: 'rezonans', color: theme.amber });
         } else {
-          if (this.a1 > 0.05) markers.push({ freq: this.f1, label: 'f1=' + this.f1 + 'Hz', color: theme.cyan });
-          if (this.a2 > 0.05) markers.push({ freq: this.f2, label: 'f2=' + this.f2 + 'Hz', color: theme.amber });
-          if (this.a3 > 0.05) markers.push({ freq: this.f3, label: 'f3=' + this.f3 + 'Hz', color: theme.green });
+          if (this.a1 > 0.05 && this.on[1]) markers.push({ freq: this.f1, label: 'f₁ = ' + this.f1 + ' Hz', color: theme.cyan });
+          if (this.a2 > 0.05 && this.on[2]) markers.push({ freq: this.f2, label: 'f₂ = ' + this.f2 + ' Hz', color: theme.amber });
+          if (this.a3 > 0.05 && this.on[3]) markers.push({ freq: this.f3, label: 'f₃ = ' + this.f3 + ' Hz', color: theme.green });
         }
         VibPlots.drawSpectrum(document.getElementById('cv-s5s-fft'), spec.freqs, spec.mags, {
-          title: 'FFT Frekans Spektrumu — Gizli Frekansları Ayrıştırma',
+          title: 'FFT genlik spektrumu',
           fMax: this.mode === 'impulse' ? 950 : 480, xUnit: 'Hz', dB: this.dB,
           color: theme.cyan, fillColor: theme.cyanFill, markers
         });
@@ -654,7 +674,7 @@
 
       // Stud-mounted knock / vibration accelerometer on cylinder #3 head
       const sensor = mech.accelerometer(1.0, M.alertAmber);
-      sensor.position.set(eng.dims.cylXs[2], eng.dims.yRoof + 0.52, -0.26);
+      sensor.position.set(eng.dims.cylXs[2], eng.dims.coverTop, -0.3);
       engRoot.add(sensor);
 
       this.view = view;
@@ -674,12 +694,13 @@
       upd();
 
       const infoMap = {
-        normal:    'Sağlıklı 4 zamanlı 4 silindirli motor: 2X (ateşleme + 2. derece atalet kuvveti) ve 4X baskındır. 0.5X yarım order\'ları neredeyse sıfırdır.',
-        misfire:   'Silindir #3 Teklemesi (Misfire): 4 zamanlı çevrim 720° (2 tur) sürdüğü için eksik ateşleme her 2 turda 1 kez olur → 0.5X, 1X, 1.5X, 2.5X yarım order\'ları fırlar! Krank hız dalgalanması (IAS) en hassas doğrulamadır.',
-        uneven:    'Dengesiz Silindir Basıncı / Enjektör-Buji Farkı: Silindirler arası tork farkı 0.5X ve 1X bileşenlerini yükseltir; 2X ana ateşleme harmonik dengesi bozulur.',
-        knock:     'Detonasyon / Vuruntu (Knock): Üst Ölü Nokta (TDC) hemen sonrasında kontrolsüz kendiliğinden tutuşma yanma odası akustik rezonansını (6–12 kHz) uyarır. Crank-Angle pencereleme + yüksek bant geçiren filtre/zarf ile yakalanır.',
-        unbalance: 'Krank / Piston-Biyel Kütle Dengesizliği: Radyal yönde keskin 1X tepe değeri oluşur ve genlik devrin karesiyle (RPM²) büyür. 0.5X görülmez.'
+        normal:    'Sağlam dört silindirli, dört zamanlı motor: 2X (ateşleme ve ikinci derece atalet kuvveti) ve 4X baskındır; 0.5X yarım order’lar neredeyse sıfırdır.',
+        misfire:   '3. silindirde tekleme: çevrim 720° (iki tur) sürdüğü için eksik ateşleme iki turda bir tekrarlanır ve 0.5X, 1.5X, 2.5X yarım order’ları yükselir. En duyarlı doğrulama krank anlık hızıdır (IAS).',
+        uneven:    'Silindirler arası basınç farkı (enjektör veya buji): tork farkı 0.5X ve 1X bileşenlerini yükseltir, 2X ateşleme harmoniğinin dengesi bozulur.',
+        knock:     'Vuruntu (detonasyon): üst ölü noktadan hemen sonra kendiliğinden tutuşma, yanma odasının akustik rezonansını (6–12 kHz) uyarır. Krank açısı penceresi ve yüksek geçiren filtre/zarf ile yakalanır.',
+        unbalance: 'Krank veya piston-biyel kütle dengesizliği: radyal yönde 1X tepe oluşur, genlik devrin karesiyle büyür; 0.5X görülmez.'
       };
+      { const el0 = document.getElementById('s6e-note'); if (el0) el0.textContent = infoMap[this.fault]; }
       document.querySelectorAll('[data-s6e-fault]').forEach(btn => {
         btn.addEventListener('click', () => {
           this.fault = btn.getAttribute('data-s6e-fault');
@@ -740,11 +761,11 @@
         Vib3D.mount('three-s6e', this.view);
       }
 
-      const N = 1024, revs = 8, fs = N / (revs / f1), sig = new Float64Array(N), rand = VibDSP.prng(505);
+      const N = 1024, revs = 8, fs = N / (revs / f1);
       const fireAngles = [0, Math.PI, 2 * Math.PI, 3 * Math.PI];
 
-      for (let i = 0; i < N; i++) {
-        const ti = i / fs, theta = 2 * Math.PI * f1 * ti, cyc = theta % (4 * Math.PI);
+      const gen = k => {
+        const ti = k / fs, theta = 2 * Math.PI * f1 * ti, cyc = theta % (4 * Math.PI);
         let val = 0.16 * Math.sin(theta) + 0.85 * Math.sin(2 * theta - 0.3) + 0.24 * Math.sin(4 * theta);
         for (let c = 0; c < 4; c++) {
           let strength = 1.0;
@@ -758,22 +779,25 @@
           }
         }
         if (fault === 'unbalance') val += sev * 1.9 * Math.pow(this.rpm / 3000, 2) * Math.sin(theta + 0.5);
-        sig[i] = val + 0.08 * VibDSP.gauss(rand);
-      }
+        return val + 0.08 * VibDSP.noiseAt(k, 505);
+      };
+      // 256 samples = 720° crank angle; the window always starts at cylinder-1 TDC
+      const sw = VibDSP.sweep(gen, N / 4, t, 3.0);
+      const sig = VibDSP.record(gen, N, sw.k);
 
       const spec = VibDSP.spectrum(sig, fs);
-      VibPlots.drawWaveform(document.getElementById('cv-s6e-time'), sig.subarray(0, N / 4), {
-        title: 'Krank Açısına Senkron Sinyal (0° – 720°)',
+      VibPlots.drawWaveform(document.getElementById('cv-s6e-time'), sw.disp, {
+        title: 'Krank açısına senkron sinyal (0°–720°)',
+        sweep: sw.sweep,
         xMax: 720, xDivs: 4, xUnit: '°KA',
         color: fault === 'knock' ? theme.red : theme.cyan,
-        cursor: (t * 0.45) % 1,
         vMarkers: [
           { x: 0, label: 'Sil 1 TDC', color: theme.cyan },
-          { x: 180, label: fault === 'misfire' ? 'Sil 3 TEKLEME!' : (fault === 'knock' ? 'Sil 3 VURUNTU!' : 'Sil 3 TDC'), color: (fault === 'misfire' || fault === 'knock') ? theme.red : theme.muted },
+          { x: 180, label: fault === 'misfire' ? 'Sil 3 tekleme' : (fault === 'knock' ? 'Sil 3 vuruntu' : 'Sil 3 TDC'), color: (fault === 'misfire' || fault === 'knock') ? theme.red : theme.muted },
           { x: 360, label: 'Sil 4 TDC', color: theme.cyan },
           { x: 540, label: 'Sil 2 TDC', color: theme.cyan }
         ],
-        badge: 'f₁=' + f1.toFixed(1) + ' Hz · Ateşleme=' + (2 * f1).toFixed(1) + ' Hz'
+        badge: 'f₁ = ' + f1.toFixed(1) + ' Hz · ateşleme = ' + (2 * f1).toFixed(1) + ' Hz'
       });
 
       const markers = [
