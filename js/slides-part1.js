@@ -19,193 +19,59 @@
     view: null,
     parts: null,
     init: function () {
-      const view = Vib3D.createScene({ camPos: [3.0, 2.7, 9.2], target: [0.25, 0.3, 0], fov: 35, gridY: -1.85 });
-      const M = Vib3D.mats();
+      const view = Vib3D.createScene({ camPos: [1.9, 1.9, 8.5], target: [-0.7, 0.72, 0], fov: 34, gridY: -1.62 });
+      const M = Vib3D.mats(), mech = Vib3D.mech;
       const root = new THREE.Group();
       view.scene.add(root);
 
-      const crankY = -0.35;
-      const rCrank = 0.42;
-      const lRod = 1.28;
-      const cylXs = [-3.9, -2.9, -1.9, -0.9];
-      const cylPhases = [0, Math.PI, Math.PI, 0];
-      const fireOrder = [0, 3 * Math.PI, Math.PI, 2 * Math.PI];
+      const crankY = -0.35, gbX = 0.42;
+      // 4-cylinder cut-away engine (crank axis = X)
+      const eng = mech.inlineEngine({ n: 4, spacing: 1.0, x0: -3.75, rc: 0.38, L: 1.18, bore: 0.34, rPin: 0.115, rMain: 0.14, crankY, crankMin: -4.6, crankMax: gbX + 0.12 });
+      root.add(eng.root);
 
-      // Cast crankcase bedplate + perimeter flange bolts
-      const bed = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.85, 1.6), M.castIron);
-      bed.position.set(-2.4, crankY - 0.65, 0);
-      bed.castShadow = true;
-      root.add(bed);
+      // Rear flywheel with starter ring gear
+      const fly = mech.gear(64, 0.022, 0.10, { material: M.darkSteel, holes: 6, boreR: 0.14 });
+      const flyW = new THREE.Group(); flyW.rotation.y = Math.PI / 2; flyW.position.set(-4.5, crankY, 0); flyW.add(fly);
+      root.add(flyW);
 
-      for (let bx = -4.2; bx <= -0.6; bx += 0.6) {
-        for (const bz of [-0.72, 0.72]) {
-          const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 6), M.chrome);
-          bolt.position.set(bx, crankY - 0.19, bz);
-          root.add(bolt);
-        }
-      }
+      // PSRU reduction gearbox (cut-away), pinion on crank nose
+      const psru = mech.psru({ z1: 17, z2: 34, m: 0.068, width: 0.30 });
+      psru.group.position.set(gbX, crankY, 0);
+      root.add(psru.group);
 
-      const crankGroup = new THREE.Group();
-      crankGroup.position.set(0, crankY, 0);
-      root.add(crankGroup);
+      // Propeller shaft, nose bearing housing & 3-blade propeller
+      const shaftY = crankY + psru.a;
+      const nose = mech.cylX(0.30, 0.95, M.castAlu, 40, 0.42);
+      nose.position.set(gbX + 0.80, shaftY, 0);
+      const flange = mech.cylX(0.36, 0.08, M.steel, 40);
+      flange.position.set(gbX + 1.33, shaftY, 0);
+      root.add(nose, flange);
+      const prop = mech.propeller({ len: 1.95, hubR: 0.34, n: 3 });
+      prop.group.position.set(gbX + 1.58, shaftY, 0);
+      root.add(prop.group);
 
-      const mainShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 5.3, 28), M.chrome);
-      mainShaft.rotation.z = Math.PI / 2;
-      mainShaft.position.x = -1.95;
-      crankGroup.add(mainShaft);
-
-      // Torsional damper flywheel (TVD)
-      const tvd = new THREE.Mesh(new THREE.CylinderGeometry(0.70, 0.70, 0.24, 36), M.darkSteel);
-      tvd.rotation.z = Math.PI / 2;
-      tvd.position.x = 0.22;
-      const tvdRing = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.065, 14, 36), M.rubber);
-      tvdRing.rotation.y = Math.PI / 2;
-      tvdRing.position.x = 0.22;
-      crankGroup.add(tvd, tvdRing);
-
-      const pistons = [], conRods = [], flames = [];
-
-      for (let i = 0; i < 4; i++) {
-        const cx = cylXs[i];
-        const ph = cylPhases[i];
-
-        const throwGrp = new THREE.Group();
-        throwGrp.position.x = cx;
-        throwGrp.rotation.x = ph;
-        const w1 = Vib3D.geo.createCrankWeb(rCrank, 0.11);
-        w1.rotation.y = Math.PI / 2; w1.position.x = -0.23;
-        const w2 = Vib3D.geo.createCrankWeb(rCrank, 0.11);
-        w2.rotation.y = Math.PI / 2; w2.position.x = 0.23;
-        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.44, 20), M.chrome);
-        pin.rotation.z = Math.PI / 2; pin.position.y = rCrank;
-        throwGrp.add(w1, w2, pin);
-        crankGroup.add(throwGrp);
-
-        // Glass cutaway cylinder sleeve + 5 aluminum cooling fins
-        const liner = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 1.56, 32, 1, true), M.glassCutaway);
-        liner.position.set(cx, crankY + lRod + 0.15, 0);
-        root.add(liner);
-
-        for (let f = 0; f < 5; f++) {
-          const fin = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.022, 8, 32), M.aluminum);
-          fin.rotation.x = Math.PI / 2;
-          fin.position.set(cx, crankY + lRod + 0.28 + f * 0.14, 0);
-          root.add(fin);
-        }
-
-        // Cylinder head + ceramic spark plug
-        const head = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.24, 28), M.aluminum);
-        head.position.set(cx, crankY + lRod + 1.00, 0);
-        const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.28, 12), M.ceramic);
-        plug.position.set(cx, crankY + lRod + 1.24, 0);
-        root.add(head, plug);
-
-        const piston = Vib3D.geo.createPiston(0.36, 0.44);
-        piston.rotation.y = Math.PI / 2;
-        piston.position.set(cx, crankY + lRod, 0);
-        root.add(piston);
-        pistons.push(piston);
-
-        const rod = Vib3D.geo.createConRod(lRod, 0.18);
-        rod.rotation.y = Math.PI / 2;
-        rod.position.set(cx, crankY, 0);
-        root.add(rod);
-        conRods.push(rod);
-
-        const fl = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.35, 0.35, 0.44, 20),
-          new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.0 })
-        );
-        fl.position.set(cx, crankY + lRod + 0.65, 0);
-        root.add(fl);
-        flames.push(fl);
-      }
-
-      // ---- REDUCTION GEARBOX (PSRU) ----
-      const gbX = 1.05;
-      const mod = 0.085;
-      const z1 = 14, z2 = 28;
-      const pinion = Vib3D.geo.createGear(z1, mod, 0.48, { material: M.gearPinion });
-      pinion.rotation.y = Math.PI / 2;
-      pinion.position.set(gbX, crankY, 0);
-      root.add(pinion);
-
-      const bullY = crankY + (z1 * mod + z2 * mod) / 2 + 0.02;
-      const bullGear = Vib3D.geo.createGear(z2, mod, 0.48, { material: M.gearBull });
-      bullGear.rotation.y = Math.PI / 2;
-      bullGear.position.set(gbX, bullY, 0);
-      root.add(bullGear);
-
-      const gbCase = new THREE.Mesh(new THREE.BoxGeometry(1.18, 3.2, 2.6), M.glassCutaway);
-      gbCase.position.set(gbX, (crankY + bullY) / 2 + 0.25, 0);
-      root.add(gbCase);
-
-      const propShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.55, 28), M.chrome);
-      propShaft.rotation.z = Math.PI / 2;
-      propShaft.position.set(gbX + 1.15, bullY, 0);
-      root.add(propShaft);
-
-      const thrustCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.40, 0.30, 28), M.brass);
-      thrustCollar.rotation.z = Math.PI / 2;
-      thrustCollar.position.set(gbX + 0.72, bullY, 0);
-      root.add(thrustCollar);
-
-      // ---- 3-BLADE CARBON PROPELLER ----
-      const propGroup = new THREE.Group();
-      propGroup.position.set(gbX + 2.15, bullY, 0);
-      root.add(propGroup);
-
-      const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.12, 36), M.aluminum);
-      spinner.rotation.z = -Math.PI / 2;
-      spinner.position.x = 0.50;
-      const hubDisk = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.34, 36), M.darkSteel);
-      hubDisk.rotation.z = Math.PI / 2;
-      hubDisk.position.x = -0.15;
-      propGroup.add(spinner, hubDisk);
-
-      for (let b = 0; b < 3; b++) {
-        const bladeWrap = new THREE.Group();
-        bladeWrap.rotation.x = (b * Math.PI * 2) / 3;
-        const blade = Vib3D.geo.createPropBlade(2.22);
-        blade.rotation.y = Math.PI / 2;
-        bladeWrap.add(blade);
-        propGroup.add(bladeWrap);
-      }
-
-      // 3 Stud-mounted IEPE accelerometers with coaxial cables
-      const sEng = Vib3D.geo.createAccelerometer(0.95, M.anodizedCyan);
-      sEng.position.set(-2.4, crankY + lRod + 1.10, 0.22);
-      const sGb = Vib3D.geo.createAccelerometer(0.95, M.alertAmber);
-      sGb.position.set(gbX, bullY + 1.42, 0);
-      const sProp = Vib3D.geo.createAccelerometer(0.95, M.sensorGreen);
-      sProp.position.set(gbX + 0.72, bullY + 0.40, 0);
-      root.add(sEng, sGb, sProp);
+      // Stud-mounted accelerometers
+      const sEng = mech.accelerometer(1.0, M.anodizedCyan);
+      sEng.position.set(eng.dims.cylXs[1], eng.dims.yRoof + 0.52, -0.18);
+      const sGb = mech.accelerometer(1.0, M.alertAmber);
+      sGb.position.set(gbX, shaftY + psru.R2, -0.25);
+      const sNose = mech.accelerometer(1.0, M.sensorGreen);
+      sNose.position.set(gbX + 0.80, shaftY + 0.36, -0.05);
+      root.add(sEng, sGb, sNose);
 
       this.view = view;
-      this.parts = { crankGroup, pistons, conRods, flames, pinion, bullGear, propGroup, cylXs, cylPhases, fireOrder, crankY, rCrank, lRod };
+      this.parts = { eng, psru, prop, flyW };
     },
     render: function (t) {
       if (!this.view) return;
       const p = this.parts;
-      const ang = t * 3.8;
-      p.crankGroup.rotation.x = ang;
-      p.pinion.rotation.x = ang;
-      p.bullGear.rotation.x = -ang * (14 / 28) + Math.PI / 28;
-      p.propGroup.rotation.x = -ang * (14 / 28);
-
-      for (let i = 0; i < 4; i++) {
-        const th = ang + p.cylPhases[i];
-        const pinY = p.rCrank * Math.cos(th);
-        const pinZ = p.rCrank * Math.sin(th);
-        const dy = Math.sqrt(Math.max(0.01, p.lRod * p.lRod - pinZ * pinZ));
-        p.pistons[i].position.y = p.crankY + pinY + dy;
-        p.conRods[i].position.set(p.cylXs[i], p.crankY + pinY, pinZ);
-        p.conRods[i].rotation.x = Math.atan2(-pinZ, dy);
-
-        const cyc = ((ang - p.fireOrder[i]) % (4 * Math.PI) + 4 * Math.PI) % (4 * Math.PI);
-        p.flames[i].material.opacity = cyc < 0.75 ? (1 - cyc / 0.75) * 0.88 : 0;
-      }
-
+      const w = 3.4;
+      // 2X firing-torque ripple of a 4-cylinder (instantaneous angular speed)
+      const theta = w * t + 0.035 * Math.sin(2 * w * t);
+      p.eng.update(theta, {});
+      p.flyW.rotation.x = theta;
+      const propAng = p.psru.update(theta);
+      p.prop.group.rotation.x = propAng;
       Vib3D.mount('three-hero', this.view);
     }
   };
@@ -317,23 +183,75 @@
       const view = Vib3D.createScene({ camPos: [0, 2.0, 7.2], target: [0, 0.15, 0], fov: 35, gridY: -1.55 });
       const M = Vib3D.mats();
 
-      // LEFT: 3D F-16 FIGHTING FALCON IN 9g TURN
+      const mech = Vib3D.mech;
+      // LEFT: fighter in a sustained, coordinated 9g level turn.
+      // n = 1/cos(φ) → bank φ = acos(1/9) ≈ 83.6°; lift = 9·W points to the turn centre.
+      const jetPos = new THREE.Vector3(-2.15, 0.35, 0.1);
+      const fwd = new THREE.Vector3(-0.94, 0, -0.34).normalize();
+      const hor = new THREE.Vector3(-fwd.z, 0, fwd.x).normalize();      // horizontal, toward the camera side
+      if (hor.z < 0) hor.negate();
+      const bank = Math.acos(1 / 9);
+      const up = new THREE.Vector3(0, Math.cos(bank), 0).addScaledVector(hor, Math.sin(bank)).normalize();
+      const side = new THREE.Vector3().crossVectors(up, fwd).normalize();
+      const baseQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, up, fwd));
       const f16Wrap = new THREE.Group();
-      f16Wrap.position.set(-2.25, 0.25, 0);
-      f16Wrap.rotation.set(-0.20, 0.48, -0.30);
-      const f16 = Vib3D.geo.createF16();
+      f16Wrap.position.copy(jetPos);
+      f16Wrap.quaternion.copy(baseQ);
+      const f16 = mech.jet();
+      f16.scale.setScalar(0.52);
       f16Wrap.add(f16);
-
-      // Sustained 9g upward aerodynamic lift arrows
-      const liftMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-      for (const ox of [-0.78, 0, 0.78]) {
-        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.05, 14), liftMat);
-        shaft.position.set(ox, 0.78, 0);
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.28, 14), liftMat);
-        cone.position.set(ox, 1.38, 0);
-        f16Wrap.add(shaft, cone);
-      }
       view.scene.add(f16Wrap);
+
+      // Turn geometry (visual radius): centre lies along the horizontal lift component
+      const Rt = 3.2;
+      const C = jetPos.clone().addScaledVector(hor, Rt);
+      // rotation sign that moves a point backwards along the flight path
+      const testP = jetPos.clone().sub(C).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.01).add(C);
+      const back = testP.sub(jetPos).dot(fwd) < 0 ? 1 : -1;
+
+      // Wingtip vortex / vapour trails: ribbons along the past circular path
+      const trailMat = new THREE.MeshBasicMaterial({ color: 0xe6f2ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, vertexColors: true, blending: THREE.AdditiveBlending });
+      const trails = [];
+      const NT = 60, SMAX = 0.52;
+      for (const wing of [f16.userData.leftWing, f16.userData.rightWing]) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NT * 2 * 3), 3));
+        const col = new Float32Array(NT * 2 * 3);
+        for (let i = 0; i < NT; i++) { const a = Math.pow(1 - i / (NT - 1), 1.6); for (let k = 0; k < 6; k++) col[i * 6 + k] = a; }
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const idx = [];
+        for (let i = 0; i < NT - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+        geo.setIndex(idx);
+        const m = new THREE.Mesh(geo, trailMat);
+        m.frustumCulled = false;
+        view.scene.add(m);
+        trails.push({ mesh: m, wing });
+      }
+      // Air-speed streaks passing on the same turn circle
+      const streakGeo = new THREE.BufferGeometry();
+      const NS = 34;
+      streakGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NS * 2 * 3), 3));
+      const streaks = new THREE.LineSegments(streakGeo, new THREE.LineBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.45 }));
+      streaks.frustumCulled = false;
+      view.scene.add(streaks);
+      const rnd = VibDSP.prng(44);
+      const streakSeeds = [];
+      for (let i = 0; i < NS; i++) streakSeeds.push({ dr: (rnd() - 0.5) * 2.6, dy: (rnd() - 0.5) * 2.0, ph: rnd() });
+
+      // Force vectors: lift (9W, toward centre) and weight (1W, down)
+      const arrow = (dir, len, color, r) => {
+        const grp = new THREE.Group();
+        const mat = new THREE.MeshBasicMaterial({ color });
+        const sh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 12), mat); sh.position.y = len / 2;
+        const cn = new THREE.Mesh(new THREE.ConeGeometry(r * 3, r * 8, 14), mat); cn.position.y = len + r * 4;
+        grp.add(sh, cn);
+        grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+        grp.position.copy(jetPos);
+        return grp;
+      };
+      const liftArrow = arrow(up, 1.0, 0xef4444, 0.026);
+      const weightArrow = arrow(new THREE.Vector3(0, -1, 0), 0.15, 0xe2e8f0, 0.022);
+      view.scene.add(liftArrow, weightArrow);
 
       // Center translucent divider
       const div = new THREE.Mesh(
@@ -342,28 +260,33 @@
       );
       view.scene.add(div);
 
-      // RIGHT: 3D FINNED AVIATION CYLINDER BLOCK + STUD-MOUNTED IEPE SENSOR
+      // RIGHT: air-cooled cylinder on its crankcase, stud-mounted IEPE accelerometer on the head
       const engGrp = new THREE.Group();
       engGrp.position.set(2.15, -0.15, 0);
       view.scene.add(engGrp);
-
-      const crankcase = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.75, 1.25), M.castIron);
-      crankcase.position.y = -0.35;
+      const ccShape = new THREE.Shape();
+      ccShape.moveTo(-0.86, -0.42); ccShape.lineTo(0.86, -0.42); ccShape.lineTo(0.86, 0.02);
+      ccShape.quadraticCurveTo(0.86, 0.12, 0.70, 0.12); ccShape.lineTo(-0.70, 0.12);
+      ccShape.quadraticCurveTo(-0.86, 0.12, -0.86, 0.02); ccShape.closePath();
+      const ccGeo = new THREE.ExtrudeGeometry(ccShape, { depth: 1.1, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3 });
+      ccGeo.translate(0, -0.5, -0.55);
+      const crankcase = new THREE.Mesh(ccGeo, M.castDark);
       engGrp.add(crankcase);
-
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.85, 32), M.aluminum);
-      barrel.position.y = 0.35;
-      engGrp.add(barrel);
-
-      for (let i = 0; i < 6; i++) {
-        const fin = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.045, 32), M.aluminum);
-        fin.position.y = 0.06 + i * 0.125;
-        engGrp.add(fin);
+      const bore = 0.33;
+      const barrel = mech.finnedBarrel({ rBore: bore, wall: 0.06, rFin: 0.62, y0: -0.38, y1: 0.42, spigot: 0.05, cut: false, finPitch: 0.07 });
+      const head = mech.finnedHead({ rBore: bore, rOuter: 0.44, rFin: 0.66, y0: 0.42, h: 0.40, cut: false, finPitch: 0.065 });
+      engGrp.add(barrel, head);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * Math.PI * 2 + 0.3;
+        const nut = mech.bolt(0.03, 0.08, M.steel);
+        nut.position.set(Math.cos(a) * 0.48, -0.38, Math.sin(a) * 0.48);
+        engGrp.add(nut);
       }
-
-      const accel = Vib3D.geo.createAccelerometer(1.45, M.alertAmber);
-      accel.position.y = 0.78;
-      engGrp.add(accel);
+      const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.05, 24), M.castAlu);
+      boss.position.y = 0.845;
+      const accel = mech.accelerometer(1.35, M.alertAmber);
+      accel.position.y = 0.87;
+      engGrp.add(boss, accel);
 
       // Bidirectional displacement indicator
       const dispArrowUp = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.30, 14), M.sensorGreen);
@@ -379,7 +302,7 @@
       view.scene.add(dispGrp);
 
       this.view = view;
-      this.parts = { f16Wrap, f16, engGrp, dispGrp, dispArrowUp, dispArrowDn, dispBar };
+      this.parts = { f16Wrap, f16, engGrp, dispGrp, dispArrowUp, dispArrowDn, dispBar, baseQ, trails, streaks, streakSeeds, C, Rt, back, jetPos, fwd, hor, up };
 
       const slFreq = document.getElementById('s4p-freq');
       const slAcc = document.getElementById('s4p-acc');
@@ -446,10 +369,46 @@
     render: function (t) {
       if (!this.view) return;
       const p = this.parts, M = Vib3D.mats();
-      const flex = 0.25 + Math.sin(t * 2.5) * 0.025;
-      p.f16.userData.leftWing.rotation.z = -flex;
-      p.f16.userData.rightWing.rotation.z = flex;
-      p.f16.userData.flame.scale.set(1, 0.86 + Math.sin(t * 28) * 0.16, 1);
+      // 9g wing bending (tips flex up) + light buffet, afterburner flicker
+      const buf = Math.sin(t * 23) * 0.006 + Math.sin(t * 37 + 1) * 0.004;
+      p.f16.userData.leftWing.rotation.z = -0.06 - buf;
+      p.f16.userData.rightWing.rotation.z = 0.06 + buf;
+      const fl = 0.9 + Math.sin(t * 31) * 0.07 + Math.sin(t * 53) * 0.05;
+      p.f16.userData.flame.scale.set(1, 1, fl);
+      // tiny attitude buffet around the steady banked attitude
+      const wob = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t * 2.1) * 0.012, 0, Math.sin(t * 1.7) * 0.015));
+      p.f16Wrap.quaternion.copy(p.baseQ).multiply(wob);
+      p.f16Wrap.updateMatrixWorld(true);
+      // wingtip trails along the circular flight path
+      const Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), w = new THREE.Vector3();
+      for (const tr of p.trails) {
+        const tip = tr.wing.userData.tip.clone();
+        tr.wing.localToWorld(tip);
+        const pos = tr.mesh.geometry.attributes.position;
+        const NT = pos.count / 2;
+        for (let i = 0; i < NT; i++) {
+          const sAng = p.back * (i / (NT - 1)) * 0.52;
+          v.copy(tip).sub(p.C).applyAxisAngle(Y, sAng).add(p.C);
+          const wdt = 0.012 + 0.07 * (i / (NT - 1)) + 0.006 * Math.sin(t * 9 + i * 0.7);
+          w.copy(p.up).multiplyScalar(wdt);
+          pos.setXYZ(i * 2, v.x + w.x, v.y + w.y, v.z + w.z);
+          pos.setXYZ(i * 2 + 1, v.x - w.x, v.y - w.y, v.z - w.z);
+        }
+        pos.needsUpdate = true;
+      }
+      // streaks flow past the aircraft on concentric circles
+      const sp = p.streaks.geometry.attributes.position;
+      p.streakSeeds.forEach((sd, i) => {
+        const u = ((sd.ph + t * 0.55) % 1);
+        const ang = p.back * (u - 0.35) * 1.1;
+        const r0 = p.jetPos.clone().sub(p.C).normalize().multiplyScalar(p.Rt + sd.dr);
+        r0.y += sd.dy;
+        const a = r0.clone().applyAxisAngle(Y, ang).add(p.C);
+        const b = r0.clone().applyAxisAngle(Y, ang + p.back * 0.09).add(p.C);
+        if (a.x > -0.15) { a.set(0, -50, 0); b.set(0, -50, 0); }
+        sp.setXYZ(i * 2, a.x, a.y, a.z); sp.setXYZ(i * 2 + 1, b.x, b.y, b.z);
+      });
+      sp.needsUpdate = true;
 
       const xUm = ((this.accelG * 9.80665) / Math.pow(2 * Math.PI * this.freq, 2)) * 1e6;
       const visAmp = Math.max(0.012, Math.min(0.68, Math.log10(Math.max(xUm, 0.05) + 1) * 0.17));
@@ -473,33 +432,68 @@
     f1: 50, a1: 1.2, f2: 100, a2: 0.7, f3: 180, a3: 0.4, noise: 0.15,
     mode: 'sum', dB: false, showEnv: false, view: null, parts: null,
     init: function () {
-      const view = Vib3D.createScene({ camPos: [2.9, 2.2, 4.9], target: [0, 0.15, 0], fov: 36, gridY: -1.4 });
+      const view = Vib3D.createScene({ camPos: [2.9, 2.0, 5.4], target: [0, -0.2, 0], fov: 36, gridY: -1.48 });
       const M = Vib3D.mats();
 
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.55, 0.24, 36), M.castIron);
-      base.position.y = -1.25;
-      view.scene.add(base);
+      const mech = Vib3D.mech;
+      // Seismic base plate with T-slots and levelling feet
+      const baseGrp = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.22, 2.3), M.castDark);
+      base.position.y = -1.27;
+      baseGrp.add(base);
+      for (const z of [-0.6, 0, 0.6]) {
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.02, 0.07), M.blackPaint);
+        slot.position.set(0, -1.155, z);
+        baseGrp.add(slot);
+      }
+      for (const [x, z] of [[-1.2, -1.0], [1.2, -1.0], [-1.2, 1.0], [1.2, 1.0]]) {
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.1, 20), M.rubber);
+        foot.position.set(x, -1.43, z);
+        baseGrp.add(foot);
+      }
+      view.scene.add(baseGrp);
 
-      // 4 TRUE 3D HELICAL COIL SPRINGS!
+      // 4 helical coil springs between spring cups (real compression, not scaling)
       const springs = [];
+      const yBase = -1.16, cupH = 0.06;
       for (const [sx, sz] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) {
-        const sp = Vib3D.geo.createCoilSpring(0.14, 1.0, 6, 0.032, M.chrome);
-        sp.position.set(sx, -0.62, sz);
+        const cupL = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.2, cupH, 28), M.steel);
+        cupL.position.set(sx, yBase + cupH / 2, sz);
+        view.scene.add(cupL);
+        const sp = mech.spring(0.14, 0.028, 5, 0.62, M.chrome);
+        sp.position.set(sx, yBase + cupH, sz);
         view.scene.add(sp);
         springs.push(sp);
       }
+      // central viscous damper (body on base, rod into the payload)
+      const dBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.42, 24), M.blackPaint);
+      dBody.position.set(0, yBase + 0.21, 0);
+      const dRod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 14), M.chrome);
+      view.scene.add(dBody, dRod);
 
+      // Payload: machined steel block with a bolted top plate and spring cups underneath
       const cubeGrp = new THREE.Group();
-      const cube = new THREE.Mesh(new THREE.BoxGeometry(1.52, 1.05, 1.52), M.steel);
-      cube.castShadow = true;
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.16, 1.58), M.anodizedCyan);
-      const sensor = Vib3D.geo.createAccelerometer(1.25, M.alertAmber);
-      sensor.position.y = 0.54;
-      cubeGrp.add(cube, trim, sensor);
+      const cube = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.86, 1.52), M.steel);
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.1, 1.58), M.anodizedCyan);
+      plate.position.y = 0.48;
+      cubeGrp.add(cube, plate);
+      for (const [sx, sz] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) {
+        const cupU = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.2, cupH, 28), M.steel);
+        cupU.position.set(sx, -0.43 - cupH / 2, sz);
+        cubeGrp.add(cupU);
+      }
+      for (const [bx, bz] of [[-0.68, -0.68], [0.68, -0.68], [-0.68, 0.68], [0.68, 0.68], [0, -0.68], [0, 0.68], [-0.68, 0], [0.68, 0]]) {
+        const b = mech.bolt(0.025, 0.04, M.chrome);
+        b.position.set(bx, 0.53, bz);
+        cubeGrp.add(b);
+      }
+      const sensor = mech.accelerometer(1.25, M.alertAmber);
+      sensor.position.y = 0.53;
+      cubeGrp.add(sensor);
       view.scene.add(cubeGrp);
 
       this.view = view;
-      this.parts = { cubeGrp, springs };
+      this.parts = { cubeGrp, springs, dRod, yBase, cupH };
 
       const bind = (id, key, outId, suffix) => {
         const el = document.getElementById(id), out = document.getElementById(outId);
@@ -568,13 +562,23 @@
         const slow = 0.05;
         const dy = 0.22 * (this.a1 * Math.sin(t * this.f1 * slow) + this.a2 * Math.sin(t * this.f2 * slow) + this.a3 * Math.sin(t * this.f3 * slow));
         const dx = 0.10 * this.a2 * Math.cos(t * this.f2 * slow);
-        this.parts.cubeGrp.position.set(dx, 0.26 + dy, 0);
-        this.parts.cubeGrp.rotation.z = -dx * 0.25;
-        const spScale = Math.max(0.45, 1 + dy * 0.72);
-        for (const sp of this.parts.springs) {
-          sp.scale.y = spScale;
-          sp.position.y = -1.14 + spScale * 0.5;
-        }
+        const P = this.parts;
+        const y0 = 0.26 + dy;
+        P.cubeGrp.position.set(dx, y0, 0);
+        P.cubeGrp.rotation.z = -dx * 0.25;
+        P.cubeGrp.updateMatrixWorld(true);
+        // each spring spans base cup → payload cup (follows tilt), compressed by geometry
+        const corners = [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]];
+        const v = new THREE.Vector3();
+        P.springs.forEach((sp, i) => {
+          v.set(corners[i][0], -0.43 - P.cupH, corners[i][1]);
+          P.cubeGrp.localToWorld(v);
+          sp.position.x = v.x;
+          sp.userData.setLength(Math.max(0.2, v.y - (P.yBase + P.cupH)));
+        });
+        const rodBot = P.yBase + 0.34, rodTop = y0 - 0.43;
+        P.dRod.scale.y = Math.max(0.1, (rodTop - rodBot) / 0.5);
+        P.dRod.position.set(dx, (rodTop + rodBot) / 2, 0);
         Vib3D.mount('three-s5s', this.view);
       }
 
@@ -618,110 +622,44 @@
   Slides.slide6 = {
     rpm: 3000, fault: 'misfire', severity: 0.8, orderAxis: true, view: null, parts: null,
     init: function () {
-      const view = Vib3D.createScene({ camPos: [3.2, 2.2, 6.0], target: [0, 0.35, 0], fov: 35, gridY: -1.65 });
-      const M = Vib3D.mats();
+      const view = Vib3D.createScene({ camPos: [3.7, 2.1, 7.0], target: [0, 0.62, 0], fov: 36, gridY: -1.62 });
+      const M = Vib3D.mats(), mech = Vib3D.mech;
       const engRoot = new THREE.Group();
       view.scene.add(engRoot);
+      const eng = mech.inlineEngine({ n: 4, spacing: 1.2, rc: 0.45, L: 1.38, bore: 0.40, crankY: -0.55, crankMin: -2.95, crankMax: 2.75 });
+      engRoot.add(eng.root);
 
-      const crankY = -0.55, rCrank = 0.45, lRod = 1.38;
-      const cylXs = [-1.8, -0.6, 0.6, 1.8];
-      const cylPhases = [0, Math.PI, Math.PI, 0];
-      const fireOrder = [0, 3 * Math.PI, Math.PI, 2 * Math.PI];
+      // Rear flywheel with starter ring gear
+      const fly = mech.gear(72, 0.024, 0.12, { material: M.darkSteel, holes: 6, boreR: 0.16 });
+      const flyW = new THREE.Group(); flyW.rotation.y = Math.PI / 2; flyW.position.set(-2.82, -0.55, 0); flyW.add(fly);
+      engRoot.add(flyW);
 
-      const sump = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.85, 1.6), M.castIron);
-      sump.position.set(0, crankY - 0.65, 0);
-      engRoot.add(sump);
-
-      const crankGrp = new THREE.Group();
-      crankGrp.position.y = crankY;
-      engRoot.add(crankGrp);
-
-      const mainJournal = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 5.3, 28), M.chrome);
-      mainJournal.rotation.z = Math.PI / 2;
-      crankGrp.add(mainJournal);
-
-      const fly = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.22, 36), M.darkSteel);
-      fly.rotation.z = Math.PI / 2;
-      fly.position.x = -2.58;
-      crankGrp.add(fly);
-
-      const unbalMass = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.30, 22), M.faultRed);
-      unbalMass.rotation.z = Math.PI / 2;
-      unbalMass.position.set(cylXs[0], rCrank + 0.18, 0);
-      unbalMass.visible = false;
-      crankGrp.add(unbalMass);
-
-      const pistons = [], rods = [], flames = [], knockRings = [], liners = [];
-
-      for (let i = 0; i < 4; i++) {
-        const cx = cylXs[i], ph = cylPhases[i];
-        const throwG = new THREE.Group();
-        throwG.position.x = cx;
-        throwG.rotation.x = ph;
-        const w1 = Vib3D.geo.createCrankWeb(rCrank, 0.12);
-        w1.rotation.y = Math.PI / 2; w1.position.x = -0.24;
-        const w2 = Vib3D.geo.createCrankWeb(rCrank, 0.12);
-        w2.rotation.y = Math.PI / 2; w2.position.x = 0.24;
-        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.46, 20), M.chrome);
-        pin.rotation.z = Math.PI / 2; pin.position.y = rCrank;
-        throwG.add(w1, w2, pin);
-        crankGrp.add(throwG);
-
-        const linerMat = M.glassCutaway.clone();
-        const liner = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.66, 32, 1, true), linerMat);
-        liner.position.set(cx, crankY + lRod + 0.18, 0);
-        engRoot.add(liner);
-        liners.push(liner);
-
-        for (let f = 0; f < 5; f++) {
-          const fin = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.024, 8, 32), M.aluminum);
-          fin.rotation.x = Math.PI / 2;
-          fin.position.set(cx, crankY + lRod + 0.30 + f * 0.15, 0);
-          engRoot.add(fin);
-        }
-
-        const head = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.50, 0.24, 28), M.aluminum);
-        head.position.set(cx, crankY + lRod + 1.05, 0);
-        const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.34, 14), M.ceramic);
-        plug.position.set(cx, crankY + lRod + 1.30, 0);
-        engRoot.add(head, plug);
-
-        const piston = Vib3D.geo.createPiston(0.40, 0.46);
-        piston.rotation.y = Math.PI / 2;
-        piston.position.set(cx, crankY + lRod, 0);
-        engRoot.add(piston);
-        pistons.push(piston);
-
-        const rod = Vib3D.geo.createConRod(lRod, 0.19);
-        rod.rotation.y = Math.PI / 2;
-        rod.position.set(cx, crankY, 0);
-        engRoot.add(rod);
-        rods.push(rod);
-
-        const fl = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.39, 0.39, 0.46, 20),
-          new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0 })
-        );
-        fl.position.set(cx, crankY + lRod + 0.68, 0);
-        engRoot.add(fl);
-        flames.push(fl);
-
-        const kr = new THREE.Mesh(
-          new THREE.TorusGeometry(0.34, 0.048, 10, 28),
-          new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0 })
-        );
-        kr.rotation.x = Math.PI / 2;
-        kr.position.set(cx, crankY + lRod + 0.72, 0);
-        engRoot.add(kr);
-        knockRings.push(kr);
+      // Front 60-2 trigger wheel + inductive crank pickup (IAS / angle reference)
+      const trig = new THREE.Group();
+      trig.position.set(2.62, -0.55, 0);
+      const disc = mech.cylX(0.50, 0.035, M.steel, 64);
+      trig.add(disc);
+      for (let k = 0; k < 60; k++) {
+        if (k >= 58) continue;
+        const a = (k * Math.PI * 2) / 60;
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.07, 0.024), M.steel);
+        tooth.position.set(0, Math.cos(a) * 0.53, Math.sin(a) * 0.53);
+        tooth.rotation.x = a;
+        trig.add(tooth);
       }
+      engRoot.add(trig);
+      const pickup = mech.cylZ(0.045, 0.32, M.blackPaint, 16);
+      pickup.position.set(2.62, -0.55, 0.78);
+      engRoot.add(pickup);
 
-      const sensor = Vib3D.geo.createAccelerometer(0.95, M.alertAmber);
-      sensor.position.set(cylXs[2], crankY + lRod + 1.18, 0.28);
+      // Stud-mounted knock / vibration accelerometer on cylinder #3 head
+      const sensor = mech.accelerometer(1.0, M.alertAmber);
+      sensor.position.set(eng.dims.cylXs[2], eng.dims.yRoof + 0.52, -0.26);
       engRoot.add(sensor);
 
       this.view = view;
-      this.parts = { engRoot, crankGrp, unbalMass, pistons, rods, flames, knockRings, liners, cylXs, cylPhases, fireOrder, crankY, rCrank, lRod };
+      this.theta = 0; this.lastT = null;
+      this.parts = { engRoot, eng, flyW, trig };
 
       const slRpm = document.getElementById('s6e-rpm');
       const slSev = document.getElementById('s6e-sev');
@@ -756,52 +694,49 @@
 
       if (this.view && this.parts) {
         const p = this.parts;
-        const ang = t * (2.6 + (this.rpm / 6000) * 3.8);
-        p.crankGrp.rotation.x = ang;
-        p.unbalMass.visible = (fault === 'unbalance');
+        // Integrate crank angle (slow-motion) with physically shaped speed fluctuation
+        const dt = this.lastT === null ? 0 : Math.max(0, Math.min(0.05, t - this.lastT));
+        this.lastT = t;
+        const w0 = 2.4 + (this.rpm / 6000) * 3.4;
+        const th = this.theta;
+        let wInst = w0 * (1 + 0.05 * Math.cos(2 * th));            // healthy 2X firing ripple
+        const cyc3 = Vib3D.mech.wrap(th - Math.PI, 4 * Math.PI);     // cylinder #3 fires at 180°
+        if ((fault === 'misfire' || fault === 'uneven') && cyc3 < Math.PI) {
+          const k = fault === 'misfire' ? 0.30 : 0.14;
+          wInst -= w0 * k * sev * Math.sin(cyc3);                    // missing power stroke → speed dip (0.5X)
+        }
+        this.theta = th + wInst * dt;
+        const ang = this.theta;
 
+        const st = {
+          misfireCyl: (fault === 'misfire' && sev > 0.3) ? 2 : -1,
+          knockCyl: fault === 'knock' ? 2 : -1,
+          unbalance: fault === 'unbalance'
+        };
+        p.eng.update(ang, st);
+        p.flyW.rotation.x = ang;
+        p.trig.rotation.x = ang;
+
+        // Block motion (exaggerated for visibility): rigid-body response on the mounts
+        const r = p.engRoot;
         if (fault === 'unbalance') {
-          p.engRoot.position.set(0, Math.cos(ang) * sev * 0.16, Math.sin(ang) * sev * 0.16);
-          p.engRoot.rotation.x = Math.sin(ang) * sev * 0.05;
-        } else if (fault === 'misfire') {
-          p.engRoot.position.set(0, Math.sin(ang * 0.5) * sev * 0.12, 0);
-          p.engRoot.rotation.x = Math.sin(ang * 0.5) * sev * 0.08;
+          r.position.set(0, Math.cos(ang) * sev * 0.06, Math.sin(ang) * sev * 0.06);
+          r.rotation.x = 0;
+        } else if (fault === 'misfire' || fault === 'uneven') {
+          const amp = fault === 'misfire' ? 0.05 : 0.025;
+          r.position.set(0, 0.012 * Math.cos(2 * ang), 0);
+          r.rotation.x = amp * sev * Math.sin(0.5 * ang - 0.4);      // 0.5X roll from torque imbalance
         } else {
-          p.engRoot.position.set(0, Math.sin(ang * 2) * 0.025, 0);
-          p.engRoot.rotation.x = 0;
+          r.position.set(0, 0.012 * Math.cos(2 * ang), 0);           // inline-4 2nd-order vertical shake
+          r.rotation.x = 0.006 * Math.sin(2 * ang);
         }
+        if (fault === 'knock') r.position.x = 0.004 * Math.sin(ang * 90);
+        else r.position.x = 0;
 
-        for (let i = 0; i < 4; i++) {
-          const th = ang + p.cylPhases[i];
-          const pinY = p.rCrank * Math.cos(th), pinZ = p.rCrank * Math.sin(th);
-          const dy = Math.sqrt(Math.max(0.01, p.lRod * p.lRod - pinZ * pinZ));
-          p.pistons[i].position.y = p.crankY + pinY + dy;
-          p.rods[i].position.set(p.cylXs[i], p.crankY + pinY, pinZ);
-          p.rods[i].rotation.x = Math.atan2(-pinZ, dy);
-
-          p.liners[i].material.color.setHex((i === 2 && (fault === 'misfire' || fault === 'knock')) ? 0xf87171 : 0x93c5fd);
-          p.liners[i].material.opacity = (i === 2 && (fault === 'misfire' || fault === 'knock')) ? 0.34 : 0.17;
-
-          const cyc = ((ang - p.fireOrder[i]) % (4 * Math.PI) + 4 * Math.PI) % (4 * Math.PI);
-          if (cyc < 0.85) {
-            const alpha = 1 - cyc / 0.85;
-            if (fault === 'misfire' && i === 2 && sev > 0.3) p.flames[i].material.opacity = 0;
-            else {
-              p.flames[i].material.color.setHex(fault === 'knock' && i === 2 ? 0xff2222 : 0xfb923c);
-              p.flames[i].material.opacity = alpha * 0.90;
-            }
-            if (fault === 'knock' && i === 2 && cyc < 0.65) {
-              const s = 1 + (cyc / 0.65) * 1.4;
-              p.knockRings[i].scale.set(s, s, 1);
-              p.knockRings[i].material.opacity = (1 - cyc / 0.65) * 0.95;
-            } else p.knockRings[i].material.opacity = 0;
-          } else {
-            p.flames[i].material.opacity = 0;
-            p.knockRings[i].material.opacity = 0;
-          }
-        }
+        const cyc = Vib3D.mech.wrap(ang, 4 * Math.PI);
+        const strokes = [0, 3 * Math.PI, Math.PI, 2 * Math.PI].map(f => Vib3D.mech.strokeName(ang - f));
         const hud = document.getElementById('s6e-hud');
-        if (hud) hud.textContent = '4 Silindir · Sıra: 1-3-4-2 · KA: ' + (((ang * 180) / Math.PI) % 720).toFixed(0) + '° / 720°';
+        if (hud) hud.textContent = 'Sıra 1-3-4-2 · KA ' + ((cyc * 180) / Math.PI).toFixed(0) + '°/720° · #1 ' + strokes[0] + ' · #3 ' + strokes[2];
         Vib3D.mount('three-s6e', this.view);
       }
 

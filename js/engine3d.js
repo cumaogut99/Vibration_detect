@@ -87,7 +87,7 @@
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.24;
+    renderer.toneMappingExposure = 1.0;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -132,8 +132,25 @@
       oilFilm:     new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, metalness: 0.15, roughness: 0.12, transparent: true, opacity: 0.45, side: THREE.DoubleSide }),
       faultRed:    new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xb91c1c, emissiveIntensity: 0.95, metalness: 0.35, roughness: 0.30, envMap }),
       alertAmber:  new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.65, metalness: 0.40, roughness: 0.30, envMap }),
-      sensorGreen: new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x065f46, emissiveIntensity: 0.60, metalness: 0.40, roughness: 0.30, envMap })
+      sensorGreen: new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x065f46, emissiveIntensity: 0.60, metalness: 0.40, roughness: 0.30, envMap }),
+      // --- Realistic cutaway / casting materials ---
+      section:     new THREE.MeshStandardMaterial({ color: 0x520c05, metalness: 0.05, roughness: 0.70, envMap, envMapIntensity: 0.4 }),
+      liner:       new THREE.MeshStandardMaterial({ color: 0x5d6876, metalness: 0.85, roughness: 0.28, envMap }),
+      castAlu:     new THREE.MeshStandardMaterial({ color: 0x9aa4b0, metalness: 0.55, roughness: 0.58, bumpMap: brush, bumpScale: 0.004, envMap }),
+      castDark:    new THREE.MeshStandardMaterial({ color: 0x3a4556, metalness: 0.55, roughness: 0.55, envMap }),
+      forged:      new THREE.MeshStandardMaterial({ color: 0x8c97a5, metalness: 0.88, roughness: 0.34, envMap }),
+      journal:     new THREE.MeshStandardMaterial({ color: 0xe6ebf1, metalness: 1.0, roughness: 0.10, envMap }),
+      bronze:      new THREE.MeshStandardMaterial({ color: 0xb5833a, metalness: 0.90, roughness: 0.30, envMap }),
+      heatSteel:   new THREE.MeshStandardMaterial({ color: 0x7b6656, metalness: 0.82, roughness: 0.36, envMap }),
+      blackPaint:  new THREE.MeshStandardMaterial({ color: 0x1b2029, metalness: 0.25, roughness: 0.50, envMap }),
+      beltRubber:  new THREE.MeshStandardMaterial({ color: 0x1c2129, metalness: 0.05, roughness: 0.78 }),
+      ceramicPlug: new THREE.MeshStandardMaterial({ color: 0xf1f1ee, metalness: 0.05, roughness: 0.28, envMap }),
+      oilAmber:    new THREE.MeshPhysicalMaterial({ color: 0xd98a12, metalness: 0.1, roughness: 0.08, transparent: true, opacity: 0.55, depthWrite: false, envMap }),
+      propBlade:   new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.42, envMap }),
+      ballMarked:  new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, metalness: 0.98, roughness: 0.08, envMap })
     };
+    // Lathe / extrude / cut geometry is rendered from both sides with correct lighting.
+    Object.values(Vib3D._mats).forEach(m => { if (!m.transparent || m === Vib3D._mats.oilAmber) m.side = THREE.DoubleSide; });
     return Vib3D._mats;
   };
 
@@ -152,14 +169,18 @@
     camera.position.set(camPos[0], camPos[1], camPos[2]);
     camera.lookAt(target[0], target[1], target[2]);
 
-    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.82);
+    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.62);
     scene.add(hemi);
 
     const key = new THREE.DirectionalLight(0xffffff, 1.65);
     key.position.set(7, 12, 9);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
-    key.shadow.bias = -0.0005;
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.02;
+    key.shadow.mapSize.set(2048, 2048);
+    const sc = key.shadow.camera;
+    sc.left = -7; sc.right = 7; sc.top = 7; sc.bottom = -7; sc.near = 1; sc.far = 40;
     scene.add(key);
 
     const rim = new THREE.DirectionalLight(0x38bdf8, 0.95);
@@ -177,6 +198,12 @@
       grid.material.transparent = true;
       grid.material.opacity = 0.24;
       scene.add(grid);
+      // Soft contact-shadow catcher on the studio floor
+      const catcher = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.32 }));
+      catcher.rotation.x = -Math.PI / 2;
+      catcher.position.y = gridY + 0.002;
+      catcher.receiveShadow = true;
+      scene.add(catcher);
     }
 
     return {
@@ -217,6 +244,15 @@
         activeControls.target.set(activeView.defaultTarget[0], activeView.defaultTarget[1], activeView.defaultTarget[2]);
         activeControls.update();
       };
+    }
+
+    if (!view._shadowed) {
+      view._shadowed = true;
+      view.scene.traverse(o => {
+        if (o.isMesh && o.material && !o.material.transparent && !(o.material.isMeshBasicMaterial) && !(o.material.isShadowMaterial)) {
+          o.castShadow = true; o.receiveShadow = true;
+        }
+      });
     }
 
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';

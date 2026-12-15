@@ -19,70 +19,92 @@
     view: null,
     parts: null,
     init: function () {
-      const view = Vib3D.createScene({ camPos: [2.5, 1.2, 4.6], target: [0, 0.2, 0], fov: 35, gridY: -1.65 });
-      const M = Vib3D.mats();
+      const view = Vib3D.createScene({ camPos: [2.3, 1.5, 5.9], target: [0, 0.05, 0], fov: 36, gridY: -1.78 });
+      const M = Vib3D.mats(), mech = Vib3D.mech;
       const root = new THREE.Group();
       view.scene.add(root);
 
-      const crankY = -0.82, rCrank = 0.50, lRod = 1.48;
+      // Crank axis = Z (viewer looks along the crank to see the slider-crank plane)
+      const crankY = -0.88, rCrank = 0.40, lRod = 1.30, R = 0.50, Hp = 0.66, rMain = 0.19, clr = 0.055;
+      const pinToCrown = 0.455 * Hp;
+      const yRoof = crankY + rCrank + lRod + pinToCrown + 0.07;
 
-      // Split bronze main journal bearing shell + translucent hydrodynamic oil film!
-      const brgShell = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.12, 16, 36), M.brass);
-      brgShell.position.set(0, crankY, -0.58);
-      const oilFilm = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 12, 32), M.oilFilm);
-      oilFilm.position.set(0, crankY, -0.52);
-      root.add(brgShell, oilFilm);
+      // Rear crankcase wall (cast) behind the mechanism
+      const wall = new THREE.Shape();
+      wall.moveTo(-0.95, crankY + 0.62);
+      wall.lineTo(-0.95, crankY - 0.35);
+      wall.absarc(0, crankY - 0.35, 0.95, Math.PI, Math.PI * 2, false);
+      wall.lineTo(0.95, crankY + 0.62);
+      wall.lineTo(R + 0.06, crankY + 0.62);
+      wall.lineTo(R + 0.06, crankY + 0.70);
+      wall.lineTo(-R - 0.06, crankY + 0.70);
+      wall.lineTo(-R - 0.06, crankY + 0.62);
+      wall.closePath();
+      const wallGeo = new THREE.ExtrudeGeometry(wall, { depth: 0.10, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 });
+      wallGeo.translate(0, 0, -0.78);
+      root.add(new THREE.Mesh(wallGeo, M.castDark));
 
-      // Crankshaft assembly
+      // Finned cylinder barrel + head, cut away on the viewer side
+      const barrel = mech.finnedBarrel({ rBore: R, wall: 0.05, rFin: R + 0.26, y0: crankY + 0.70, y1: yRoof, spigot: 0.12, cut: true, finPitch: 0.09 });
+      const head = mech.finnedHead({ rBore: R, rOuter: R + 0.12, rFin: R + 0.26, y0: yRoof, h: 0.42, cut: true });
+      root.add(barrel, head);
+
+      // Crankshaft (single throw) — origin of crankGrp = main-journal centre
       const crankGrp = new THREE.Group();
-      crankGrp.position.y = crankY;
+      const crankSpin = new THREE.Group();
+      crankGrp.add(crankSpin);
+      crankSpin.add(mech.crankshaft({ rc: rCrank, rPin: 0.15, rMain, webT: 0.14, pinLen: 0.34, rBoss: 0.25, rCw: 0.52, throws: [{ z: 0, ang: 0 }], zMin: -0.70, zMax: 1.10 }));
       root.add(crankGrp);
 
-      const web1 = Vib3D.geo.createCrankWeb(rCrank, 0.14); web1.position.z = -0.26;
-      const web2 = Vib3D.geo.createCrankWeb(rCrank, 0.14); web2.position.z = 0.26;
-      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.56, 22), M.chrome);
-      pin.rotation.x = Math.PI / 2; pin.position.y = rCrank;
-      const mainAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.8, 28), M.chrome);
-      mainAxle.rotation.x = Math.PI / 2;
-      crankGrp.add(web1, web2, pin, mainAxle);
-
-      // Cutaway honed cylinder liner + aluminum cooling ribs
-      const liner = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 1.75, 36, 1, true), M.glassCutaway);
-      liner.position.y = crankY + lRod + 0.18;
-      root.add(liner);
-      for (let f = 0; f < 4; f++) {
-        const fin = new THREE.Mesh(new THREE.TorusGeometry(0.70, 0.028, 8, 36), M.aluminum);
-        fin.rotation.x = Math.PI / 2;
-        fin.position.y = crankY + lRod - 0.15 + f * 0.26;
-        root.add(fin);
+      // Front main journal bearing: housing + bronze shell (clearance exaggerated ×20)
+      const zB = 0.88;
+      const housing = new THREE.Shape(); housing.absarc(0, 0, 0.34, 0, Math.PI * 2, false);
+      housing.holes.push((() => { const h = new THREE.Path(); h.absarc(0, 0, rMain + clr + 0.05, 0, Math.PI * 2, true); return h; })());
+      const hGeo = new THREE.ExtrudeGeometry(housing, { depth: 0.16, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 2, curveSegments: 40 });
+      hGeo.translate(0, crankY, zB - 0.08);
+      root.add(new THREE.Mesh(hGeo, M.castAlu));
+      const shell = new THREE.Shape(); shell.absarc(0, 0, rMain + clr + 0.05, 0, Math.PI * 2, false);
+      shell.holes.push((() => { const h = new THREE.Path(); h.absarc(0, 0, rMain + clr, 0, Math.PI * 2, true); return h; })());
+      const sGeo = new THREE.ExtrudeGeometry(shell, { depth: 0.17, bevelEnabled: false, curveSegments: 48 });
+      sGeo.translate(0, crankY, zB - 0.085);
+      root.add(new THREE.Mesh(sGeo, M.bronze));
+      // hydrodynamic oil film (eccentric annulus rebuilt every frame)
+      const oilMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+      const oil = new THREE.Mesh(new THREE.BufferGeometry(), oilMat);
+      oil.position.z = zB + 0.092;
+      root.add(oil);
+      // housing bolts
+      for (let b = 0; b < 4; b++) {
+        const a = Math.PI / 4 + (b * Math.PI) / 2;
+        const bolt = mech.bolt(0.022, 0, M.chrome);
+        bolt.rotation.x = Math.PI / 2;
+        bolt.position.set(Math.cos(a) * 0.29, crankY + Math.sin(a) * 0.29, zB + 0.09);
+        root.add(bolt);
       }
 
-      // Machined aluminum piston + forged H-beam con-rod
-      const piston = Vib3D.geo.createPiston(0.55, 0.58);
-      piston.position.y = crankY + lRod;
+      // Piston + I-beam con-rod (pin axis Z)
+      const piston = mech.piston(R * 0.985, Hp);
       root.add(piston);
-
-      const rod = Vib3D.geo.createConRod(lRod, 0.25);
-      rod.position.y = crankY;
+      const rod = mech.conRod(lRod, 0.15, R * 0.235, 0.26);
       root.add(rod);
 
-      // Side-wall knock shockwave ring for Piston Slap
-      const slapRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.35, 0.05, 10, 28),
-        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0 })
-      );
-      slapRing.rotation.y = Math.PI / 2;
-      slapRing.position.set(0.64, crankY + lRod + 0.35, 0);
-      root.add(slapRing);
+      // Slap contact flash on the liner wall
+      const flashMat = new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+      const flash = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 16), flashMat);
+      flash.scale.set(0.35, 1.3, 1.0);
+      root.add(flash);
+      const brgFlash = new THREE.Mesh(new THREE.SphereGeometry(0.10, 16, 12), flashMat.clone());
+      root.add(brgFlash);
 
-      // Side accelerometer on cylinder wall
-      const sens = Vib3D.geo.createAccelerometer(0.95, M.anodizedCyan);
+      // Side-wall accelerometer (thrust side) on the cylinder
+      const sens = mech.accelerometer(1.0, M.anodizedCyan);
       sens.rotation.z = -Math.PI / 2;
-      sens.position.set(0.70, crankY + lRod + 0.45, 0);
+      sens.position.set(R + 0.27, crankY + 0.70 + 0.75, -0.16);
       root.add(sens);
 
       this.view = view;
-      this.parts = { crankGrp, piston, rod, slapRing, oilFilm, crankY, rCrank, lRod };
+      this.theta = 0; this.lastT = null; this.prevSide = 0; this.slapAge = 9; this.slapX = 0; this.knockAge = 9; this.prevKnockSide = 0;
+      this.parts = { crankGrp, crankSpin, piston, rod, flash, flashMat, brgFlash, oil, crankY, rCrank, lRod, R, rMain, clr, zB, pinToCrown };
 
       const notes = {
         slap:    'Piston Etek Çarpması (Piston Slap): Piston TDC ve BDC geçişlerinde yan kuvvet yön değiştirir; aşırı silindir-piston boşluğunda gömleğe çarpar. Ateşleme TDC\'sine kilitli 1–8 kHz darbe paketleri ve krank açısı zarf analiziyle kesin tespit edilir.',
@@ -102,38 +124,72 @@
       const fault = this.fault, theme = VibPlots.theme(), f1 = 50;
 
       if (this.view && this.parts) {
-        const p = this.parts;
-        const ang = t * 3.4;
-        const cyc = ((ang) % (4 * Math.PI) + 4 * Math.PI) % (4 * Math.PI);
+        const p = this.parts, mech = Vib3D.mech;
+        const dt = this.lastT === null ? 0 : Math.max(0, Math.min(0.05, t - this.lastT));
+        this.lastT = t;
+        this.theta += 2.2 * dt;
+        const ang = this.theta;
+        const cyc = mech.wrap(ang, 4 * Math.PI);
 
-        let jx = 0, jy = p.crankY;
+        // Axial piston force = gas pressure − reciprocating inertia (normalised)
+        const lam = p.rCrank / p.lRod;
+        const gas = cyc < 1.6 ? 3.2 * Math.exp(-Math.pow((cyc - 0.30) / 0.42, 2)) : (cyc > 3 * Math.PI ? 0.5 * Math.pow((cyc - 3 * Math.PI) / Math.PI, 3) : 0);
+        const inertia = 0.9 * (Math.cos(ang) + lam * Math.cos(2 * ang));
+        const Fax = gas - inertia;                                 // + pushes the piston down the bore
+
+        // Main bearing journal centre (inside exaggerated clearance)
+        let ex = 0, ey = -0.55 * p.clr;
+        const loadDir = Math.atan2(-Math.cos(ang) * Fax, Math.sin(ang) * Fax * 0.4);
         if (fault === 'whirl') {
-          jx = Math.cos(ang * 0.44) * 0.16;
-          jy += Math.sin(ang * 0.44) * 0.16;
+          const wa = 0.44 * ang;
+          ex = 0.82 * p.clr * Math.cos(wa); ey = 0.82 * p.clr * Math.sin(wa);
         } else if (fault === 'bearing') {
-          jy += Math.sin(ang) * 0.14;
+          // worn bearing: journal is thrown across the clearance when the load reverses
+          const side = Fax * Math.cos(ang) >= 0 ? -1 : 1;
+          if (side !== this.prevKnockSide) { this.knockAge = 0; this.prevKnockSide = side; }
+          const settle = Math.min(1, this.knockAge / 0.12);
+          ey = side * 0.95 * p.clr * (2 * mech.smooth(settle) - 1);
+          ex = 0.1 * p.clr * Math.sin(ang);
+          this.knockAge += dt;
+        } else {
+          ex = 0.35 * p.clr * Math.cos(loadDir); ey = 0.35 * p.clr * Math.sin(loadDir) - 0.25 * p.clr;
         }
+        const jx = ex, jy = p.crankY + ey;
         p.crankGrp.position.set(jx, jy, 0);
-        p.crankGrp.rotation.z = -ang;
-        p.oilFilm.material.color.setHex(fault === 'whirl' ? 0xef4444 : 0xf59e0b);
+        p.crankSpin.rotation.z = -ang;
 
-        const pinX = p.rCrank * Math.sin(ang), pinY = p.rCrank * Math.cos(ang);
-        const dy = Math.sqrt(Math.max(0.01, p.lRod * p.lRod - pinX * pinX));
-        const pisY = jy + pinY + dy;
+        // Oil film: bore circle (fixed) minus journal circle (eccentric)
+        const sh = new THREE.Shape(); sh.absarc(0, p.crankY, p.rMain + p.clr, 0, Math.PI * 2, false);
+        const hole = new THREE.Path(); hole.absarc(jx, jy, p.rMain * 1.002, 0, Math.PI * 2, true);
+        sh.holes.push(hole);
+        p.oil.geometry.dispose();
+        p.oil.geometry = new THREE.ShapeGeometry(sh, 48);
+        p.oil.material.color.setHex(fault === 'whirl' ? 0xef4444 : 0xf59e0b);
 
-        const slapTilt = fault === 'slap' ? -Math.sign(Math.sin(ang)) * 0.16 : 0;
-        const slapShift = fault === 'slap' ? Math.sign(Math.sin(ang)) * 0.085 : 0;
-        p.piston.position.set(slapShift, pisY, 0);
-        p.piston.rotation.z = slapTilt;
-        p.rod.position.set(jx + pinX, jy + pinY, 0);
-        p.rod.rotation.z = Math.atan2(pinX - slapShift, dy);
+        // Slider-crank kinematics + piston secondary motion (slap)
+        const pinX = jx + p.rCrank * Math.sin(ang), pinY = jy + p.rCrank * Math.cos(ang);
+        const sideF = Fax * Math.tan(Math.asin(Math.max(-0.9, Math.min(0.9, (pinX) / p.lRod))));
+        const cP = fault === 'slap' ? 0.045 : 0.008;               // piston-to-bore clearance (exaggerated)
+        const side = sideF >= 0 ? -1 : 1;                           // wall the side-thrust presses the skirt against
+        if (side !== this.prevSide) { this.prevSide = side; this.slapAge = 0; this.slapX = side; }
+        this.slapAge += dt;
+        const tr = Math.min(1, this.slapAge / 0.07);               // fast cross-over through the clearance
+        const px = side * cP * (2 * mech.smooth(tr) - 1);
+        const dy = Math.sqrt(Math.max(1e-4, p.lRod * p.lRod - (pinX - px) * (pinX - px)));
+        const pisY = pinY + dy;
+        p.piston.position.set(px, pisY, 0);
+        p.piston.rotation.z = fault === 'slap' ? side * 0.04 * (1 - tr) : 0;
+        p.rod.position.set(pinX, pinY, 0);
+        p.rod.rotation.z = Math.atan2(pinX - px, dy);
 
-        if (fault === 'slap' && cyc < 0.65) {
-          const s = 0.6 + (cyc / 0.65) * 1.45;
-          p.slapRing.position.y = pisY;
-          p.slapRing.scale.set(s, s, 1);
-          p.slapRing.material.opacity = (1 - cyc / 0.65) * 0.95;
-        } else p.slapRing.material.opacity = 0;
+        if (fault === 'slap' && this.slapAge < 0.35 && Math.abs(Fax) > 0.4) {
+          p.flash.position.set(this.slapX * p.R * 0.98, pisY - 0.05, 0.06);
+          p.flashMat.opacity = Math.max(0, 1 - this.slapAge / 0.35);
+        } else p.flashMat.opacity *= 0.85;
+        if (fault === 'bearing' && this.knockAge < 0.25) {
+          p.brgFlash.position.set(jx, p.crankY + this.prevKnockSide * (p.rMain + p.clr), p.zB + 0.12);
+          p.brgFlash.material.opacity = 1 - this.knockAge / 0.25;
+        } else p.brgFlash.material.opacity = 0;
 
         Vib3D.mount('three-s7', this.view);
       }
@@ -191,86 +247,128 @@
     view: null,
     parts: null,
     init: function () {
-      const view = Vib3D.createScene({ camPos: [3.1, 1.4, 6.0], target: [0, -0.05, 0], fov: 36, gridY: -1.75 });
-      const M = Vib3D.mats();
+      const view = Vib3D.createScene({ camPos: [2.1, 1.0, 6.1], target: [0.25, 0.0, 0], fov: 38, gridY: -1.86 });
+      const M = Vib3D.mats(), mech = Vib3D.mech;
       const root = new THREE.Group();
       view.scene.add(root);
 
-      // Elastomer engine isolation mounts at bottom
-      const mounts = [];
-      for (const sx of [-1.15, 1.15]) {
-        const mt = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.34, 24), M.rubber.clone());
-        mt.position.set(sx, -1.52, 0);
-        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.06, 24), M.steel);
-        cap.position.set(sx, -1.33, 0);
-        view.scene.add(mt, cap);
-        mounts.push(mt);
-      }
+      const crankY = -0.80, rc = 0.30, L = 0.95, R = 0.36, Hp = 0.50;
+      const pinToCrown = 0.455 * Hp;
+      const yRoof = crankY + rc + L + pinToCrown + 0.07;
+      const deck = 0.55, headH = 0.40;
 
-      // Engine frame base + TVD Torsional Damper at front
-      const block = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.72, 1.35), M.castIron);
-      block.position.y = -0.95;
-      root.add(block);
+      // Crankcase half shell + bulkheads (cut-away)
+      const W = 0.72, vb = -0.78, tw = 0.06, rr = 0.28, uIn = R + 0.03;
+      const shellPts = [[uIn, deck], [W, deck], [W, vb + rr]];
+      mech.arcPts(W - rr, vb + rr, rr, 0, -Math.PI / 2, 10).slice(1).forEach(q => shellPts.push(q));
+      shellPts.push([0, vb], [0, vb + tw], [W - rr, vb + tw]);
+      mech.arcPts(W - rr, vb + rr, rr - tw, -Math.PI / 2, 0, 10).slice(1).forEach(q => shellPts.push(q));
+      shellPts.push([W - tw, deck - tw], [uIn, deck - tw]);
+      const caseG = new THREE.Group();
+      caseG.position.y = crankY;
+      caseG.add(mech.extrudeX(shellPts, -0.72, 0.62, M.castAlu));
+      const rh = 0.19;
+      const bulk = [[0, deck - tw], [W - tw, deck - tw], [W - tw, vb + tw], [0, vb + tw], [0, -rh]];
+      mech.arcPts(0, 0, rh, -Math.PI / 2, Math.PI / 2, 14).slice(1).forEach(q => bulk.push(q));
+      caseG.add(mech.extrudeX(bulk, -0.72, -0.60, M.castAlu), mech.extrudeX(bulk, 0.50, 0.62, M.castAlu));
+      const oil = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, W - 0.2), M.oilAmber);
+      oil.position.set(-0.05, vb + tw + 0.04, -(W - 0.2) / 2);
+      caseG.add(oil);
+      root.add(caseG);
 
-      const tvdWheel = new THREE.Group();
-      tvdWheel.position.set(0, -0.95, 0.88);
-      const tvdInner = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.20, 32), M.steel);
-      tvdInner.rotation.x = Math.PI / 2;
-      const tvdElast = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.08, 12, 32), M.rubber.clone());
-      const tvdOuter = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.11, 14, 36), M.darkSteel);
-      const tvdMark = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.68, 0.26), M.alertAmber);
-      tvdMark.position.y = 0.28;
-      tvdWheel.add(tvdInner, tvdElast, tvdOuter, tvdMark);
-      root.add(tvdWheel);
+      // Crankshaft (axis X) with TVD on the nose
+      const crankWrap = new THREE.Group(); crankWrap.position.y = crankY;
+      const crankSpin = new THREE.Group(); crankWrap.add(crankSpin);
+      const crankZ = new THREE.Group(); crankZ.rotation.y = Math.PI / 2; crankSpin.add(crankZ);
+      crankZ.add(mech.crankshaft({ rc, rPin: 0.11, rMain: 0.13, webT: 0.10, pinLen: 0.24, rBoss: 0.19, rCw: 0.40, throws: [{ z: 0, ang: 0 }], zMin: -0.85, zMax: 1.22 }));
+      root.add(crankWrap);
 
-      // ---- OVERHEAD CAMSHAFT + TRUE 3D HELICAL COIL SPRINGS + POPPET VALVES ----
-      const camY = 1.25;
-      const camGrp = new THREE.Group();
-      camGrp.position.y = camY;
-      const camShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 2.2, 24), M.chrome);
-      camShaft.rotation.z = Math.PI / 2;
-      camGrp.add(camShaft);
+      const barrel = mech.finnedBarrel({ rBore: R, wall: 0.04, rFin: R + 0.20, y0: crankY + deck, y1: yRoof, spigot: 0.10, cut: true, finPitch: 0.08 });
+      const head = mech.finnedHead({ rBore: R, rOuter: R + 0.10, rFin: R + 0.20, y0: yRoof, h: headH, cut: true });
+      root.add(barrel, head);
+      const piston = mech.piston(R * 0.985, Hp); piston.rotation.y = Math.PI / 2; root.add(piston);
+      const rod = mech.conRod(L, 0.11, R * 0.235, 0.20); rod.rotation.y = Math.PI / 2; root.add(rod);
 
-      for (const [lx, rot] of [[-0.55, 0], [0.55, Math.PI * 0.65]]) {
-        const lobe = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.18, 24), M.brass);
-        lobe.rotation.z = Math.PI / 2;
-        lobe.scale.set(1, 1, 1.48);
-        lobe.position.set(lx, 0, 0.10);
-        const lp = new THREE.Group();
-        lp.rotation.x = rot;
-        lp.add(lobe);
-        camGrp.add(lp);
-      }
-      root.add(camGrp);
-
-      // Aluminum cylinder head bridge
-      const headDeck = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.26, 1.15), M.aluminum);
-      headDeck.position.y = 0.15;
-      root.add(headDeck);
-
+      // Valves, springs, bucket tappets
+      const vLen = 0.62, vFace = yRoof + 0.05, tapH = 0.11, rb = 0.10, hCam = 0.075;
+      const yCam = vFace + vLen + tapH + rb + 0.004;
       function makeValve(vx, mat) {
-        const vg = new THREE.Group();
-        vg.position.set(vx, 0.58, 0);
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.92, 16), mat);
-        const head = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.09, 24), mat);
-        head.position.y = -0.46;
-        const retainer = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.07, 20), M.steel);
-        retainer.position.y = 0.34;
-        vg.add(stem, head, retainer);
+        const vg = new THREE.Group(); vg.position.set(vx, vFace, 0);
+        vg.add(mech.valve(0.11, vLen, mat));
+        const tap = mech.lathe([new THREE.Vector2(0, 0), new THREE.Vector2(0.085, 0), new THREE.Vector2(0.085, tapH), new THREE.Vector2(0.07, tapH), new THREE.Vector2(0.07, 0.02), new THREE.Vector2(0, 0.02)], { mat: M.journal, segs: 32, smooth: 0 });
+        tap.position.y = vLen;
+        vg.add(tap);
+        const ret = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.055, 0.025, 20), M.steel);
+        ret.position.y = vLen - 0.04;
+        vg.add(ret);
         root.add(vg);
+        const seat = yRoof + headH - 0.02;
+        const spr = mech.spring(0.062, 0.011, 4, 0.2, M.chrome);
+        spr.position.set(vx, seat, 0);
+        root.add(spr);
+        return { vg, spr, seat };
+      }
+      const vIn = makeValve(-0.13, M.steel);
+      const vEx = makeValve(0.13, M.heatSteel);
 
-        // TRUE 3D Helical Valve Spring sitting on headDeck!
-        const sp = Vib3D.geo.createCoilSpring(0.17, 0.58, 5, 0.032, M.chrome);
-        sp.position.set(vx, 0.58, 0);
-        root.add(sp);
-        return { vg, sp };
+      // Camshaft (half crank speed) with real lobe profiles + cam towers
+      const camWrap = new THREE.Group(); camWrap.position.set(0, yCam, 0);
+      const camSpin = new THREE.Group(); camWrap.add(camSpin);
+      const camShaft = mech.cylX(0.05, 1.35, M.journal, 20); camShaft.position.x = 0.28; camSpin.add(camShaft);
+      const beta = (125 * Math.PI) / 360;                    // ±62.5° cam = 250° crank duration
+      const noseIn = (465 / 2) * Math.PI / 180, noseEx = (260 / 2) * Math.PI / 180;
+      for (const [lx, nose] of [[-0.13, noseIn], [0.13, noseEx]]) {
+        const lobe = mech.camLobe(rb, hCam, beta, 0.11, M.journal);
+        lobe.position.x = lx;
+        lobe.rotation.x = Math.PI - nose;
+        camSpin.add(lobe);
+      }
+      root.add(camWrap);
+      for (const tx of [-0.36, 0.40]) {
+        const tower = mech.extrudeX([[0, yCam - 0.42], [0.20, yCam - 0.42], [0.20, yCam + 0.07], [0.08, yCam + 0.07], [0, yCam + 0.07]], tx - 0.05, tx + 0.05, M.castAlu);
+        root.add(tower);
       }
 
-      const vIn = makeValve(-0.55, M.anodizedCyan);
-      const vEx = makeValve(0.55, M.alertAmber);
+      // 2:1 toothed timing belt (front)
+      const r1 = 0.15, r2 = 0.30, bx = 0.86;
+      const belt = mech.beltDrive({ c1: [0, crankY], r1: r1 + 0.012, c2: [0, yCam], r2: r2 + 0.012, width: 0.11, thick: 0.03, ribPitch: 0.055, ribsInside: true });
+      belt.group.rotation.y = Math.PI / 2; belt.group.position.x = bx;
+      root.add(belt.group);
+      const pulC = mech.pulley(r1, 0.12, M.steel, { markMat: M.alertAmber }); const pulCW = new THREE.Group(); pulCW.rotation.y = Math.PI / 2; pulCW.position.set(bx, crankY, 0); pulCW.add(pulC);
+      const pulK = mech.pulley(r2, 0.12, M.aluminum, { spokes: 5, markMat: M.alertAmber }); const pulKW = new THREE.Group(); pulKW.rotation.y = Math.PI / 2; pulKW.position.set(bx, yCam, 0); pulKW.add(pulK);
+      root.add(pulCW, pulKW);
+
+      // Torsional vibration damper: hub — elastomer — inertia ring, with timing marks
+      const tvd = new THREE.Group(); tvd.rotation.y = Math.PI / 2; tvd.position.set(1.12, crankY, 0);
+      const ring = (r0, r1_, d, mat) => { const sh = new THREE.Shape(); sh.absarc(0, 0, r1_, 0, Math.PI * 2, false); const h = new THREE.Path(); h.absarc(0, 0, r0, 0, Math.PI * 2, true); sh.holes.push(h); const ge = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 1, curveSegments: 48 }); ge.translate(0, 0, -d / 2); return new THREE.Mesh(ge, mat); };
+      const tvdHub = new THREE.Group(); tvdHub.add(ring(0.10, 0.26, 0.10, M.steel));
+      const mHub = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.02), M.ceramic); mHub.position.set(0, 0.19, 0.06); tvdHub.add(mHub);
+      const tvdElast = ring(0.26, 0.30, 0.15, M.rubber.clone());
+      const tvdRing = new THREE.Group(); tvdRing.add(ring(0.30, 0.45, 0.17, M.darkSteel));
+      const mRing = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.13, 0.02), M.ceramic); mRing.position.set(0, 0.375, 0.095); tvdRing.add(mRing);
+      tvd.add(tvdHub, tvdElast, tvdRing);
+      root.add(tvd);
+
+      // Elastomer engine mounts (left healthy, right one tears in the 'mount' case)
+      const mounts = [];
+      for (const mx of [-0.52, 0.40]) {
+        const mg = new THREE.Group(); mg.position.set(mx, -1.86, -0.25);
+        const plateB = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.34), M.darkSteel); plateB.position.y = 0.015;
+        const rub = mech.lathe([new THREE.Vector2(0, 0), new THREE.Vector2(0.15, 0), new THREE.Vector2(0.17, 0.09), new THREE.Vector2(0.15, 0.18), new THREE.Vector2(0, 0.18)], { mat: M.rubber.clone(), segs: 32, smooth: 50 });
+        rub.position.y = 0.03;
+        const plateT = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.03, 0.30), M.darkSteel); plateT.position.y = 0.225;
+        mg.add(plateB, rub, plateT);
+        view.scene.add(mg);
+        mounts.push({ mg, rub, plateT });
+      }
+
+      const sens = mech.accelerometer(0.9, M.anodizedCyan);
+      sens.position.set(-0.05, yRoof + headH, -0.30);
+      root.add(sens);
 
       this.view = view;
-      this.parts = { root, camGrp, vIn, vEx, tvdWheel, tvdElast, mounts };
+      this.theta = 0; this.lastT = null; this.prevOpen = false; this.seatAge = 9;
+      this.parts = { root, crankSpin, piston, rod, crankY, rc, L, vIn, vEx, vFace, camSpin, hCam, beta, noseIn, noseEx, belt, r1, pulC, pulK, tvdHub, tvdRing, tvdElast, mounts, yRoof };
 
       const notes = {
         valve:     'Supap Mekanizması (Aşırı Boşluk / Kırık Yay / Kam Aşınması): Eksantrik mili krankın YARI hızında (0.5X) döner! Supap oturma/sıçrama darbeleri krank açısında emme/egzoz kapanma anlarına kilitli yüksek frekanslı darbeler üretir.',
@@ -290,31 +388,67 @@
       const fault = this.fault, theme = VibPlots.theme(), f1 = 50;
 
       if (this.view && this.parts) {
-        const p = this.parts;
-        const ang = t * 3.4;
-        const cyc = ((ang) % (4 * Math.PI) + 4 * Math.PI) % (4 * Math.PI);
+        const p = this.parts, mech = Vib3D.mech;
+        const dt = this.lastT === null ? 0 : Math.max(0, Math.min(0.05, t - this.lastT));
+        this.lastT = t;
+        this.theta += 2.3 * dt;
+        const ang = this.theta;
 
-        p.camGrp.rotation.x = ang * 0.5;
-        const inLift = (cyc > Math.PI * 2 && cyc < Math.PI * 3) ? Math.sin(cyc - Math.PI * 2) * 0.30 : 0;
-        const exLift = (cyc > Math.PI && cyc < Math.PI * 2) ? Math.sin(cyc - Math.PI) * 0.30 : 0;
-        const bounce = (fault === 'valve' && Math.abs(cyc - 3 * Math.PI) < 0.38) ? Math.sin(t * 58) * 0.09 : 0;
+        // crank-slider
+        p.crankSpin.rotation.x = ang;
+        const pinY = p.rc * Math.cos(ang), pinZ = p.rc * Math.sin(ang);
+        const dy = Math.sqrt(p.L * p.L - pinZ * pinZ);
+        p.piston.position.set(0, p.crankY + pinY + dy, 0);
+        p.rod.position.set(0, p.crankY + pinY, pinZ);
+        p.rod.rotation.x = Math.atan2(-pinZ, dy);
 
-        p.vIn.vg.position.y = 0.58 - inLift - bounce;
-        p.vIn.sp.scale.y = Math.max(0.48, 1 - (inLift + bounce) * 1.1);
-        p.vIn.sp.position.y = 0.28 + p.vIn.sp.scale.y * 0.30;
+        // camshaft at exactly half crank speed (2:1 belt)
+        const camAng = ang / 2;
+        p.camSpin.rotation.x = camAng;
+        p.pulC.rotation.z = ang;
+        p.pulK.rotation.z = camAng;
+        p.belt.update(p.r1 * ang, null);
 
-        p.vEx.vg.position.y = 0.58 - exLift;
-        p.vEx.sp.scale.y = Math.max(0.48, 1 - exLift * 1.1);
-        p.vEx.sp.position.y = 0.28 + p.vEx.sp.scale.y * 0.30;
+        // valve lift taken from the cam lobe profile (contact under the lobe)
+        const lash = fault === 'valve' ? 0.028 : 0.0;
+        const rawIn = mech.camLift(camAng - p.noseIn, p.hCam, p.beta);
+        let liftIn = Math.max(0, rawIn - lash);
+        const open = liftIn > 0;
+        if (this.prevOpen && !open) this.seatAge = 0;                // valve slams onto its seat
+        this.prevOpen = open;
+        this.seatAge += dt;
+        if (fault === 'valve' && !open && this.seatAge < 0.3) liftIn = 0.02 * Math.exp(-this.seatAge * 14) * Math.abs(Math.sin(this.seatAge * 55));
+        const liftEx = mech.camLift(camAng - p.noseEx, p.hCam, p.beta);
+        for (const [v, lift] of [[p.vIn, liftIn], [p.vEx, liftEx]]) {
+          v.vg.position.y = p.vFace - lift;
+          v.spr.userData.setLength(Math.max(0.05, p.vFace - lift + 0.62 - 0.052 - v.seat));
+        }
+        p.vIn.vg.children[0].children[0].material = (fault === 'valve' && this.seatAge < 0.2) ? Vib3D.mats().faultRed : Vib3D.mats().steel;
 
-        const twist = fault === 'torsional' ? Math.sin(ang * 3) * 0.48 : 0;
-        p.tvdWheel.rotation.z = -ang + twist;
+        // TVD: elastomer couples the inertia ring to the hub
+        const twistOK = 0.04 * Math.sin(2 * ang);
+        const twist = fault === 'torsional' ? 0.42 * Math.sin(3 * ang) : twistOK;
+        p.tvdHub.rotation.z = ang + twist;
+        p.tvdRing.rotation.z = ang + (fault === 'torsional' ? 0.02 * Math.sin(ang) : twistOK * 0.4);
+        p.tvdElast.rotation.z = ang + twist * 0.5;
         p.tvdElast.material.color.setHex(fault === 'torsional' ? 0xef4444 : 0x161d29);
 
-        p.root.position.y = fault === 'mount' ? Math.max(-0.04, Math.sin(ang) * 0.26) : 0;
-        p.mounts.forEach(m => {
-          m.material.color.setHex(fault === 'mount' ? 0xef4444 : 0x161d29);
-          m.material.emissive.setHex(fault === 'mount' ? 0x7f1d1d : 0x000000);
+        // engine rigid-body motion on its mounts
+        let y = 0.01 * Math.sin(2 * ang), roll = 0.01 * Math.sin(2 * ang);
+        if (fault === 'mount') {
+          const raw = 0.16 * Math.sin(ang);
+          y = Math.max(-0.03, raw);                                   // torn mount: travel clipped → truncated wave
+          roll = 0.06 * Math.sin(ang + 0.6);
+        }
+        p.root.position.y = y;
+        p.root.rotation.z = roll * 0.3;
+        p.mounts.forEach((mt, k) => {
+          const torn = fault === 'mount' && k === 1;
+          mt.rub.userData.mesh.material.color.setHex(torn ? 0xef4444 : 0x161d29);
+          mt.rub.userData.mesh.material.emissive.setHex(torn ? 0x7f1d1d : 0x000000);
+          const comp = 1 + (y + (k === 0 ? -1 : 1) * roll * 0.3 * 0.5) * 1.8;
+          mt.rub.scale.y = Math.max(0.6, Math.min(1.6, comp));
+          mt.plateT.position.y = 0.03 + 0.18 * mt.rub.scale.y + 0.015;
         });
 
         Vib3D.mount('three-s8m', this.view);
@@ -412,35 +546,48 @@
       if (!this.gearRoot) return;
       while (this.gearRoot.children.length) this.gearRoot.remove(this.gearRoot.children[0]);
 
-      const M = Vib3D.mats();
-      const mod = Math.min(0.11, 4.35 / (this.z1 + this.z2));
-      const r1 = (this.z1 * mod) / 2, r2 = (this.z2 * mod) / 2;
-      const dist = r1 + r2 + mod * 0.14;
-      const x1 = -dist * 0.56, x2 = x1 + dist;
-
-      const pinion = Vib3D.geo.createGear(this.z1, mod, 0.58, { material: M.gearPinion, brokenIndex: this.fault === 'broken' ? 0 : -1 });
+      const M = Vib3D.mats(), mech = Vib3D.mech;
+      const mod = Math.min(0.105, 4.2 / (this.z1 + this.z2));
+      const a = (mod * (this.z1 + this.z2)) / 2;                 // exact involute centre distance
+      const x1 = -a * 0.52, x2 = x1 + a, W = 0.55;
+      const pinion = mech.gear(this.z1, mod, W, { material: M.gearPinion, holes: 5, boreR: 0.13, brokenIndex: this.fault === 'broken' ? 0 : -1 });
       pinion.position.set(x1, 0, 0);
-      const bull = Vib3D.geo.createGear(this.z2, mod, 0.58, { material: M.gearBull, brokenIndex: -1 });
+      const bull = mech.gear(this.z2, mod, W, { material: M.gearBull, holes: 6, boreR: 0.17 });
       bull.position.set(x2, 0, 0);
       this.gearRoot.add(pinion, bull);
+      const r1 = pinion.userData.rp, r2 = bull.userData.rp;
 
-      // Machined steel shafts + rear bearing pillow blocks
-      const s1 = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.13, r1 * 0.24), Math.max(0.13, r1 * 0.24), 2.3, 28), M.chrome);
-      s1.rotation.x = Math.PI / 2; s1.position.set(x1, 0, 0);
-      const s2 = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.17, r2 * 0.22), Math.max(0.17, r2 * 0.22), 2.3, 28), M.steel);
-      s2.rotation.x = Math.PI / 2; s2.position.set(x2, 0, 0);
-      const pb1 = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.28, r1 * 0.45), Math.max(0.28, r1 * 0.45), 0.36, 24), M.castIron);
-      pb1.rotation.x = Math.PI / 2; pb1.position.set(x1, 0, -0.82);
-      const pb2 = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.36, r2 * 0.38), Math.max(0.36, r2 * 0.38), 0.36, 24), M.castIron);
-      pb2.rotation.x = Math.PI / 2; pb2.position.set(x2, 0, -0.82);
-      this.gearRoot.add(s1, s2, pb1, pb2);
+      // Shafts with journals, rear housing wall and bearing bosses
+      const s1 = mech.cylZ(0.13, 2.1, M.journal, 32); s1.position.set(x1, 0, -0.25);
+      const s2 = mech.cylZ(0.17, 2.1, M.steel, 32); s2.position.set(x2, 0, -0.25);
+      this.gearRoot.add(s1, s2);
+      const ra1 = pinion.userData.ra + 0.16, ra2 = bull.userData.ra + 0.16;
+      const wall = new THREE.Shape();
+      const ang = Math.asin(Math.min(0.99, (ra2 - ra1) / a));
+      wall.absarc(x1, 0, ra1, Math.PI / 2 + ang, Math.PI * 1.5 - ang, false);
+      wall.absarc(x2, 0, ra2, -Math.PI / 2 - ang, Math.PI / 2 + ang, false);
+      wall.closePath();
+      const wg = new THREE.ExtrudeGeometry(wall, { depth: 0.10, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 40 });
+      wg.translate(0, 0, -0.95);
+      this.gearRoot.add(new THREE.Mesh(wg, M.castDark));
+      for (const [xx, rr] of [[x1, 0.30], [x2, 0.36]]) {
+        const boss = mech.cylZ(rr, 0.28, M.castAlu, 40); boss.position.set(xx, 0, -0.75);
+        const race = mech.cylZ(rr * 0.72, 0.30, M.steel, 40); race.position.set(xx, 0, -0.75);
+        this.gearRoot.add(boss, race);
+      }
+      // accelerometer on the housing near the pinion bearing
+      const sens = mech.accelerometer(1.0, M.alertAmber);
+      sens.position.set(x1 - 0.05, ra1 - 0.05, -0.85);
+      this.gearRoot.add(sens);
 
       const flash = new THREE.Mesh(
-        new THREE.SphereGeometry(0.34, 18, 16),
-        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0 })
+        new THREE.SphereGeometry(0.22, 18, 16),
+        new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
       );
-      flash.position.set(x1 + r1, 0, 0.25);
+      flash.position.set(x1 + r1, 0, 0.32);
       this.gearRoot.add(flash);
+      if (this.view) this.view._shadowed = false;
+      this.theta = this.theta || 0;
       this.parts = { pinion, bull, flash, x1, x2, r1 };
     },
     updateMeta: function () {
@@ -454,20 +601,27 @@
       const f1 = this.rpm / 60, f2 = (f1 * this.z1) / this.z2, gmf = this.z1 * f1, fault = this.fault, theme = VibPlots.theme();
 
       if (this.view && this.parts) {
-        const p = this.parts;
-        const ang1 = t * (1.4 + (this.rpm / 6000) * 1.8);
-        const ang2 = -(ang1 * this.z1) / this.z2 + Math.PI / this.z2;
-        p.pinion.rotation.z = ang1 + (fault === 'hammer' ? Math.sin(t * 38) * 0.055 : 0);
+        const p = this.parts, mech = Vib3D.mech;
+        const dt = this.lastT === undefined || this.lastT === null ? 0 : Math.max(0, Math.min(0.05, t - this.lastT));
+        this.lastT = t;
+        this.theta = (this.theta || 0) + (0.9 + (this.rpm / 6000) * 1.3) * dt;
+        const ang1 = this.theta;
+        // backlash hammer: driver torque reverses at 2X firing pulses, teeth cross the backlash gap
+        let lag = 0;
+        if (fault === 'hammer') lag = 0.5 * (2 * mech.smooth(0.5 + 0.5 * Math.sin(ang1 * 6) * 3) - 1) * (0.05 / this.z2) * 6;
+        const ang2 = mech.meshPhase(this.z2) - (ang1 * this.z1) / this.z2 + lag;
+        p.pinion.rotation.z = ang1;
         p.bull.rotation.z = ang2;
-        p.bull.rotation.y = fault === 'misalign' ? 0.13 : 0;
-        if (fault === 'eccentric') p.bull.position.set(p.x2 + Math.cos(ang2) * 0.14, Math.sin(ang2) * 0.14, 0);
+        p.bull.rotation.y = fault === 'misalign' ? 0.09 : 0;
+        if (fault === 'eccentric') p.bull.position.set(p.x2 + Math.cos(ang2) * 0.05, Math.sin(ang2) * 0.05, 0);
         else p.bull.position.set(p.x2, 0, 0);
 
-        const normA1 = ((ang1 % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-        const isHit = fault === 'broken' && (normA1 < 0.28 || normA1 > Math.PI * 2 - 0.28);
-        if (isHit) { p.flash.material.opacity = 0.92; p.flash.scale.setScalar(1.3); }
-        else if (fault === 'hammer') { p.flash.material.opacity = 0.35 + 0.45 * Math.max(0, Math.sin(t * 22)); p.flash.scale.setScalar(1.0); }
-        else p.flash.material.opacity = 0;
+        const normA1 = mech.wrap(ang1);
+        const toothStep = (Math.PI * 2) / this.z1;
+        const isHit = fault === 'broken' && (normA1 < toothStep * 0.6 || normA1 > Math.PI * 2 - toothStep * 0.6);
+        if (isHit) { p.flash.material.opacity = 0.95; p.flash.scale.setScalar(1.3); }
+        else if (fault === 'hammer') { const k = Math.abs(Math.cos(ang1 * 6)); p.flash.material.opacity = k > 0.97 ? 0.85 : p.flash.material.opacity * 0.8; p.flash.scale.setScalar(1.0); }
+        else p.flash.material.opacity *= 0.8;
 
         Vib3D.mount('three-s9g', this.view);
       }
@@ -525,7 +679,7 @@
   Slides.slide10 = {
     rpm: 2400, nb: 9, stage: 3, fault: 'bpfo', view: null, brgRoot: null, parts: null,
     init: function () {
-      const view = Vib3D.createScene({ camPos: [1.5, 1.2, 4.3], target: [0, 0, 0], fov: 35, gridY: -1.85 });
+      const view = Vib3D.createScene({ camPos: [1.9, 1.5, 5.4], target: [0, -0.05, 0], fov: 37, gridY: -1.95 });
       const brgRoot = new THREE.Group();
       view.scene.add(brgRoot);
       this.view = view;
@@ -556,69 +710,54 @@
       if (!this.brgRoot) return;
       while (this.brgRoot.children.length) this.brgRoot.remove(this.brgRoot.children[0]);
 
-      const M = Vib3D.mats();
-      const rOut = 1.48, rIn = 0.86, rPitch = (rOut + rIn) / 2, rBall = (rOut - rIn) * 0.44;
+      const M = Vib3D.mats(), mech = Vib3D.mech;
+      const Rp = 1.17;
+      const rBall = Math.min(0.22 * Rp, 0.40 * Math.PI * Rp / this.nb);
+      this.dOverD = rBall / Rp;
+      const redBall = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xff5a5a, emissive: 0x7f1d1d, metalness: 0.6, roughness: 0.25, envMap: M.chrome.envMap });
+      const brg = mech.ballBearing({
+        rPitch: Rp, rBall, width: 0.72, n: this.nb, rBore: 0.58, rOuter: 1.66,
+        halfCut: true,
+        cageMat: this.fault === 'ftf' ? M.faultRed : M.brass,
+        ballMat: (b) => (this.fault === 'bsf' && b === 0) ? redBall : M.ballMarked
+      });
+      this.brgRoot.add(brg.group);
 
-      // TRUE LATHEGEOMETRY CONCAVE OUTER & INNER RACEWAYS!
-      const outerRace = Vib3D.geo.createBearingRace(rOut - 0.04, rOut + 0.24, 0.72, false, M.darkSteel);
-      this.brgRoot.add(outerRace);
+      // shaft + key (inner race is a press fit and turns with it)
+      const shaft = mech.cylZ(0.58, 1.3, M.journal, 48); shaft.position.z = -0.66;
+      const key = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.9), M.darkSteel); key.position.set(0, 0.57, -0.45);
+      brg.innerGrp.add(shaft, key);
 
-      const lzGeo = new THREE.RingGeometry(rOut + 0.27, rOut + 0.42, 28, 1, -Math.PI * 0.72, Math.PI * 0.44);
-      this.brgRoot.add(new THREE.Mesh(lzGeo, new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.58 })));
+      // radial load zone (bottom, below a downward shaft load)
+      const lz = new THREE.Mesh(new THREE.RingGeometry(1.70, 1.80, 48, 1, -Math.PI * 0.80, Math.PI * 0.60), new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.65 }));
+      lz.position.z = 0.02;
+      this.brgRoot.add(lz);
 
-      const innerGrp = new THREE.Group();
-      innerGrp.add(Vib3D.geo.createBearingRace(rIn - 0.24, rIn + 0.04, 0.72, true, M.steel));
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(rIn - 0.24, rIn - 0.24, 1.5, 32), M.chrome);
-      shaft.rotation.x = Math.PI / 2;
-      const keyway = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.26, 0.78), M.anodizedCyan);
-      keyway.position.y = rIn - 0.25;
-      innerGrp.add(shaft, keyway);
-
-      if (this.fault === 'bpfi') {
-        const spall = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.62), M.faultRed);
-        spall.position.set(0, -rIn + 0.01, 0.05);
-        innerGrp.add(spall);
-      }
-      this.brgRoot.add(innerGrp);
-
-      if (this.fault === 'bpfo') {
-        const spall = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.13, 0.68), M.faultRed);
-        spall.position.set(0, -rOut + 0.01, 0.05);
-        this.brgRoot.add(spall);
-      }
-
-      // Riveted 2-piece undulating brass ribbon cage + gleaming chrome steel balls
-      const cageGrp = new THREE.Group();
-      const cageMat = this.fault === 'ftf' ? M.faultRed : M.brass;
-      const cageBack = new THREE.Mesh(new THREE.TorusGeometry(rPitch, 0.065, 12, 44), cageMat);
-      cageBack.position.z = -0.22;
-      cageGrp.add(cageBack);
-
-      for (let b = 0; b < this.nb; b++) {
-        const a = (b * Math.PI * 2) / this.nb;
-        const ball = new THREE.Mesh(new THREE.SphereGeometry(rBall, 28, 24), (this.fault === 'bsf' && b === 0) ? M.faultRed : M.chrome);
-        ball.position.set(Math.cos(a) * rPitch, Math.sin(a) * rPitch, 0);
-        cageGrp.add(ball);
-
-        // Brass cage rivet pin between balls
-        const ra = a + Math.PI / this.nb;
-        const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.36, 10), cageMat);
-        rivet.rotation.x = Math.PI / 2;
-        rivet.position.set(Math.cos(ra) * rPitch, Math.sin(ra) * rPitch, -0.05);
-        cageGrp.add(rivet);
-      }
-      this.brgRoot.add(cageGrp);
+      // spalls: dark pitted patch with a red rim on the raceway groove bottom
+      const spall = (r) => {
+        const g = new THREE.Group();
+        const pit = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.95, metalness: 0.2 }));
+        pit.scale.set(1.1, 0.22, 1.35);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.014, 6, 24), M.faultRed);
+        rim.rotation.x = Math.PI / 2; rim.scale.set(1.1, 1.35, 1);
+        g.add(pit, rim);
+        g.position.set(0, r, -0.06);
+        return g;
+      };
+      if (this.fault === 'bpfo') this.brgRoot.add(spall(-(Rp + rBall * 1.02)));
+      if (this.fault === 'bpfi') brg.innerGrp.add(spall(-(Rp - rBall * 1.02)));
 
       const impactRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.30, 0.048, 12, 28),
-        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0 })
+        new THREE.TorusGeometry(0.26, 0.04, 12, 28),
+        new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
       );
-      impactRing.position.set(0, -rOut, 0.38);
+      impactRing.position.set(0, -(Rp + rBall), 0.42);
       this.brgRoot.add(impactRing);
-      this.parts = { innerGrp, cageGrp, impactRing, rOut, rIn };
+      if (this.view) this.view._shadowed = false;
+      this.parts = { brg, impactRing, Rp, rBall };
     },
     calcFreqs: function () {
-      const fr = this.rpm / 60, n = this.nb, dOverD = 0.22;
+      const fr = this.rpm / 60, n = this.nb, dOverD = this.dOverD || 0.22;
       return { fr, ftf: 0.5 * fr * (1 - dOverD), bpfo: 0.5 * n * fr * (1 - dOverD), bpfi: 0.5 * n * fr * (1 + dOverD), bsf: (1 / (2 * dOverD)) * fr * (1 - dOverD * dOverD) };
     },
     updateFreqs: function () {
@@ -629,29 +768,32 @@
       const f = this.calcFreqs(), fault = this.fault, stage = this.stage, theme = VibPlots.theme();
 
       if (this.view && this.parts) {
-        const p = this.parts;
-        const shaftAng = -t * (1.5 + (this.rpm / 4800) * 2.2);
-        const cageAng = shaftAng * (f.ftf / f.fr);
-        p.innerGrp.rotation.z = shaftAng;
-        p.cageGrp.rotation.z = cageAng;
-
-        let flash = false, fx = 0, fy = -p.rOut;
-        if (fault === 'bpfo') {
-          for (let b = 0; b < this.nb; b++) {
-            const ba = ((cageAng + (b * Math.PI * 2) / this.nb) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-            if (Math.abs(ba - Math.PI * 1.5) < 0.14) flash = true;
-          }
-        } else if (fault === 'bpfi') {
-          const spallAng = ((shaftAng - Math.PI / 2) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-          fx = Math.cos(spallAng) * p.rIn; fy = Math.sin(spallAng) * p.rIn;
-          for (let b = 0; b < this.nb; b++) {
-            const ba = ((cageAng + (b * Math.PI * 2) / this.nb) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-            const diff = Math.abs(Math.atan2(Math.sin(ba - spallAng), Math.cos(ba - spallAng)));
-            if (diff < 0.17 && Math.sin(spallAng) < -0.15) flash = true;
+        const p = this.parts, mech = Vib3D.mech;
+        const dt = this.lastT === undefined || this.lastT === null ? 0 : Math.max(0, Math.min(0.05, t - this.lastT));
+        this.lastT = t;
+        this.shaftAng = (this.shaftAng || 0) + (0.55 + (this.rpm / 4800) * 0.9) * dt;
+        const shaftAng = this.shaftAng;
+        const cageAng = p.brg.update(shaftAng);                    // FTF & BSF follow from pure rolling
+        const bottom = -Math.PI / 2;
+        let flash = false, fx = 0, fy = -(p.Rp + p.rBall);
+        const win = 0.5 * p.rBall / p.Rp;
+        for (let b = 0; b < this.nb; b++) {
+          const ba = cageAng + (b * Math.PI * 2) / this.nb;
+          if (fault === 'bpfo') {
+            if (Math.abs(Math.atan2(Math.sin(ba - bottom), Math.cos(ba - bottom))) < win) flash = true;
+          } else if (fault === 'bpfi') {
+            const sa = shaftAng + bottom;
+            const d = Math.abs(Math.atan2(Math.sin(ba - sa), Math.cos(ba - sa)));
+            if (d < win && Math.sin(sa) < -0.2) { flash = true; fx = Math.cos(sa) * (p.Rp - p.rBall); fy = Math.sin(sa) * (p.Rp - p.rBall); }
+          } else if (fault === 'bsf' && b === 0) {
+            // the defect on ball #0 strikes a race twice per ball revolution
+            const spin = -cageAng * (p.Rp / p.rBall + 1);
+            const c = Math.cos(spin + ba);
+            if (Math.abs(Math.abs(c) - 1) < 0.02) { flash = true; fx = Math.cos(ba) * (p.Rp + (c > 0 ? 1 : -1) * p.rBall); fy = Math.sin(ba) * (p.Rp + (c > 0 ? 1 : -1) * p.rBall); }
           }
         }
-        if (flash) { p.impactRing.position.set(fx, fy, 0.40); p.impactRing.scale.setScalar(1.35); p.impactRing.material.opacity = 0.95; }
-        else p.impactRing.material.opacity *= 0.82;
+        if (flash) { p.impactRing.position.set(fx, fy, 0.42); p.impactRing.scale.setScalar(1.3); p.impactRing.material.opacity = 0.95; }
+        else p.impactRing.material.opacity *= 0.8;
 
         Vib3D.mount('three-s10b', this.view);
       }
@@ -710,72 +852,74 @@
   Slides.slide11 = {
     engRpm: 4400, ratio: 2.2, load: 0.75, fault: 'pitch', view: null, parts: null,
     init: function () {
-      const view = Vib3D.createScene({ camPos: [3.3, 1.4, 4.7], target: [0.3, 0, 0], fov: 35, gridY: -2.45 });
-      const M = Vib3D.mats();
+      const view = Vib3D.createScene({ camPos: [5.0, 1.3, 7.4], target: [-0.45, 0.0, 0], fov: 37, gridY: -2.75 });
+      const M = Vib3D.mats(), mech = Vib3D.mech;
+      const V2 = (x, y) => new THREE.Vector2(x, y);
 
-      const noseHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.88, 1.38, 32), M.castIron);
-      noseHousing.rotation.z = Math.PI / 2; noseHousing.position.x = -1.65;
-      view.scene.add(noseHousing);
-
-      const thrustRing = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.11, 16, 36), M.brass.clone());
-      thrustRing.rotation.y = Math.PI / 2; thrustRing.position.x = -0.98;
+      // Engine / PSRU nose case (cast) with thrust-bearing housing
+      const NP = [V2(0, -2.7), V2(0.80, -2.7), V2(0.84, -2.64), V2(0.84, -2.0), V2(0.80, -1.94), V2(0.74, -1.94), V2(0.74, -1.70), V2(0.66, -1.55), V2(0.54, -1.05), V2(0.52, -0.62), V2(0.62, -0.58), V2(0.62, -0.40), V2(0.40, -0.36), V2(0.24, -0.30), V2(0, -0.30)];
+      const noseCase = mech.lathe(NP, { mat: M.castDark, segs: 64, smooth: 25 });
+      noseCase.rotation.z = -Math.PI / 2;
+      view.scene.add(noseCase);
+      const thrustRing = new THREE.Mesh(new THREE.TorusGeometry(0.60, 0.05, 14, 48), M.brass.clone());
+      thrustRing.rotation.y = Math.PI / 2; thrustRing.position.x = -0.48;
       view.scene.add(thrustRing);
+      for (let b = 0; b < 8; b++) {
+        const a = (b * Math.PI * 2) / 8;
+        const bolt = mech.bolt(0.025, 0, M.chrome);
+        bolt.rotation.z = -Math.PI / 2;
+        bolt.position.set(-0.40, Math.cos(a) * 0.52, Math.sin(a) * 0.52);
+        view.scene.add(bolt);
+      }
 
-      const sRad = Vib3D.geo.createAccelerometer(0.90, M.anodizedCyan);
-      sRad.position.set(-1.35, 0.70, 0);
-      const sAx = Vib3D.geo.createAccelerometer(0.90, M.alertAmber);
-      sAx.rotation.z = -Math.PI / 2; sAx.position.set(-0.90, -0.45, 0.34);
+      // Radial (top) and axial (flange face) accelerometers
+      const sRad = mech.accelerometer(1.0, M.anodizedCyan);
+      sRad.position.set(-2.3, 0.84, 0);
+      const sAx = mech.accelerometer(1.0, M.alertAmber);
+      sAx.rotation.z = Math.PI / 2; sAx.position.set(-2.70, 0.42, 0.40);
       view.scene.add(sRad, sAx);
 
+      // Rotating assembly: shaft flange + 3-blade constant-pitch propeller
       const propRoot = new THREE.Group();
       view.scene.add(propRoot);
+      const shaft = mech.cylX(0.20, 0.5, M.journal, 32); shaft.position.x = -0.32;
+      const flange = mech.cylX(0.46, 0.07, M.steel, 48); flange.position.x = -0.10;
+      propRoot.add(shaft, flange);
+      const prop = mech.propeller({ len: 2.25, hubR: 0.40, n: 3, spinnerLen: 0.95 });
+      prop.group.position.x = 0.16;
+      propRoot.add(prop.group);
+      const bladeWraps = prop.blades;
 
-      const propShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 2.0, 28), M.chrome);
-      propShaft.rotation.z = Math.PI / 2; propShaft.position.x = -0.5;
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.44, 36), M.darkSteel);
-      hub.rotation.z = Math.PI / 2; hub.position.x = 0.52;
-      const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.54, 1.24, 36), M.aluminum);
-      spinner.rotation.z = -Math.PI / 2; spinner.position.x = 1.35;
-      propRoot.add(propShaft, hub, spinner);
+      // fault props on blade #1: unbalance mass on the root, crack band at mid-span
+      const faultMass = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.16), M.faultRed);
+      faultMass.position.set(0, 0.42, 0); faultMass.visible = false;
+      const crackBand = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.035, 0.12), M.faultRed);
+      crackBand.position.set(0, 1.25, 0); crackBand.visible = false;
+      bladeWraps[0].add(faultMass, crackBand);
 
-      const bladeWraps = [];
-      let faultMass = null, crackBand = null;
-      for (let b = 0; b < 3; b++) {
-        const arm = new THREE.Group();
-        arm.position.x = 0.58;
-        arm.rotation.x = (b * Math.PI * 2) / 3;
-        const blade = Vib3D.geo.createPropBlade(2.28);
-        blade.rotation.y = Math.PI / 2;
-        arm.add(blade);
-        if (b === 0) {
-          faultMass = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 16), M.faultRed);
-          faultMass.position.set(0, 1.55, 0.09); faultMass.visible = false;
-          crackBand = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.10, 0.14), M.faultRed);
-          crackBand.position.set(0, 1.15, 0); crackBand.visible = false;
-          blade.add(faultMass, crackBand);
-        }
-        propRoot.add(arm);
-        bladeWraps.push(blade);
-      }
-
-      // Translucent slipstream airflow rings moving back from propeller!
+      // Slipstream: swirling streaks convected aft through the disc
       const slipRings = [];
-      for (let r = 0; r < 3; r++) {
-        const sr = new THREE.Mesh(
-          new THREE.TorusGeometry(1.75, 0.018, 8, 48),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22 })
-        );
-        sr.rotation.y = Math.PI / 2;
-        view.scene.add(sr);
-        slipRings.push(sr);
+      const streakMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
+      for (let i = 0; i < 90; i++) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 5), streakMat.clone());
+        m.rotation.z = Math.PI / 2;
+        m.userData = { a0: (i * 2.399) % (Math.PI * 2), rr: 0.55 + ((i * 0.618) % 1) * 1.75, ph: (i * 0.137) % 1 };
+        view.scene.add(m);
+        slipRings.push(m);
       }
 
-      const axialArrow = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.44, 18), M.faultRed);
-      axialArrow.rotation.z = -Math.PI / 2; axialArrow.position.set(2.38, 0, 0); axialArrow.visible = false;
+      // Thrust / axial-vibration arrow ahead of the spinner
+      const axialArrow = new THREE.Group();
+      const arShaft = mech.cylX(0.045, 0.7, M.faultRed, 12); arShaft.position.x = 0.35;
+      const arHead = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.30, 18), M.faultRed);
+      arHead.rotation.z = -Math.PI / 2; arHead.position.x = 0.85;
+      axialArrow.add(arShaft, arHead);
+      axialArrow.position.set(1.45, 0, 0);
+      axialArrow.visible = false;
       view.scene.add(axialArrow);
 
       this.view = view;
-      this.parts = { propRoot, bladeWraps, faultMass, crackBand, thrustRing, axialArrow, slipRings };
+      this.parts = { propRoot, bladeWraps, faultMass, crackBand, thrustRing, axialArrow, slipRings, prop };
 
       const slRpm = document.getElementById('s11p-rpm');
       const slRat = document.getElementById('s11p-ratio');
@@ -814,30 +958,46 @@
 
       if (this.view && this.parts) {
         const p = this.parts;
-        const ang = t * (2.0 + (this.engRpm / 5500) * 2.8);
-        p.propRoot.rotation.x = ang;
-        p.bladeWraps[0].rotation.y = Math.PI / 2 + (fault === 'pitch' ? 0.45 * load : 0);
-        p.bladeWraps[0].rotation.z = fault === 'pitch' ? -0.16 * load : (fault === 'crack' ? Math.sin(ang * 2) * 0.10 : 0);
+        const dt = this.lastT === undefined || this.lastT === null ? 0 : Math.max(0, Math.min(0.05, t - this.lastT));
+        this.lastT = t;
+        this.ang = (this.ang || 0) + (1.1 + ((this.engRpm / this.ratio) / 2500) * 1.6) * dt;
+        const ang = this.ang;
+        p.prop.group.rotation.x = ang;
+        p.propRoot.rotation.set(0, 0, 0);
+        // blade #1 pitch-angle error about its own span axis (grows with torque)
+        p.bladeWraps[0].rotation.y = fault === 'pitch' ? 0.10 + 0.22 * load : 0;
+        p.bladeWraps[0].rotation.z = fault === 'crack' ? Math.sin(ang * 7) * 0.035 : 0;
+        p.bladeWraps[1].rotation.y = 0; p.bladeWraps[2].rotation.y = 0;
         p.faultMass.visible = (fault === 'mass');
         p.crackBand.visible = (fault === 'crack');
         p.thrustRing.material.color.setHex(fault === 'thrust' ? 0xef4444 : 0xe0ae4c);
         p.thrustRing.material.emissive.setHex(fault === 'thrust' ? 0x991b1b : 0x000000);
 
-        let px = 0, py = 0, pz = 0;
-        if (fault === 'mass') { py = Math.cos(ang) * 0.14 * rpmScale; pz = Math.sin(ang) * 0.14 * rpmScale; }
-        else if (fault === 'pitch') { px = Math.sin(ang) * (0.06 + 0.18 * load); }
-        else if (fault === 'hub') { px = Math.sin(ang) * 0.08; py = Math.cos(ang) * 0.10; pz = Math.sin(ang) * 0.10; }
-        else if (fault === 'thrust') { px = Math.sin(ang * 4.2) * 0.05 * load; }
+        // rigid-body response of the rotor (exaggerated)
+        let px = 0, py = 0, pz = 0, wob = 0;
+        const blade1 = ang;                                   // angular position of blade #1
+        if (fault === 'mass') { py = Math.cos(blade1) * 0.05 * rpmScale; pz = Math.sin(blade1) * 0.05 * rpmScale; }
+        else if (fault === 'pitch') { px = Math.sin(blade1) * (0.02 + 0.07 * load); wob = 0.03 * load; }
+        else if (fault === 'hub') { py = Math.cos(blade1) * 0.03; pz = Math.sin(blade1) * 0.03; wob = 0.05; }
+        else if (fault === 'thrust') { px = Math.sin(ang * 11) * 0.012 * (0.4 + load); }
         p.propRoot.position.set(px, py, pz);
+        // disc wobble: axis precesses once per revolution (shaft bend / aerodynamic moment)
+        p.propRoot.rotation.y = wob * Math.sin(blade1);
+        p.propRoot.rotation.z = wob * Math.cos(blade1);
 
         p.axialArrow.visible = (fault === 'pitch' || fault === 'thrust');
-        if (p.axialArrow.visible) p.axialArrow.position.x = 2.28 + px * 2.2;
+        if (p.axialArrow.visible) { p.axialArrow.position.x = 1.45 + px * 3; p.axialArrow.scale.setScalar(0.8 + load * 0.5); }
 
-        // Animate aerodynamic slipstream rings flowing back proportional to throttle/load!
-        p.slipRings.forEach((sr, idx) => {
-          const u = ((t * (0.7 + load * 1.1) + idx / 3) % 1);
-          sr.position.x = 0.55 - u * 2.8;
-          sr.material.opacity = Math.sin(u * Math.PI) * (0.12 + load * 0.25);
+        // slipstream streaks: axial speed ∝ √thrust, swirl in the rotation direction, contraction aft
+        const vAx = 0.6 + 1.6 * Math.sqrt(load);
+        p.slipRings.forEach((m) => {
+          const u = (m.userData.ph + t * vAx * 0.28) % 1;
+          const x = 0.9 - u * 4.2;
+          const contract = x < 0.2 ? 0.82 + 0.18 * Math.exp((x - 0.2) * 0.8) : 1;
+          const r = m.userData.rr * contract;
+          const a = m.userData.a0 + ang * 0.15 + (0.9 - x) * 0.35;
+          m.position.set(x, Math.cos(a) * r, Math.sin(a) * r);
+          m.material.opacity = Math.sin(u * Math.PI) * (0.10 + load * 0.35);
         });
 
         Vib3D.mount('three-s11p', this.view);
