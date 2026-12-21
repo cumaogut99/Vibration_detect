@@ -48,7 +48,7 @@
       const f = document.createElement('footer');
       f.className = 'slide-footer';
       f.innerHTML = '<span>' + COURSE + '</span><span>' + (SLIDE_META[i] ? SLIDE_META[i].title : '') +
-        '</span><span class="sf-num">' + (i + 1) + ' / ' + slides.length + '</span>';
+        '</span><span class="sf-right"><span class="sf-num">' + (i + 1) + ' / ' + slides.length + '</span><img class="sf-logo" src="assets/tei-logo.svg" alt="TEI"></span>';
       el.appendChild(f);
     });
   }

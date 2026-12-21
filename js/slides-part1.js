@@ -195,9 +195,12 @@
       );
       view.scene.add(div);
 
-      // RIGHT: air-cooled cylinder on its crankcase, stud-mounted IEPE accelerometer on the head
+      // RIGHT: engine block held still; a steel bracket is bolted to its side face.
+      // The root is fixed, the free end (carrying an accessory + accelerometer) oscillates,
+      // so the bracket bends and the bending stress is largest at the bolted root.
       const engGrp = new THREE.Group();
-      engGrp.position.set(2.0, -0.15, 0);
+      engGrp.position.set(0.95, -0.35, 0);
+      engGrp.scale.setScalar(0.72);
       view.scene.add(engGrp);
       const ccShape = new THREE.Shape();
       ccShape.moveTo(-0.86, -0.42); ccShape.lineTo(0.86, -0.42); ccShape.lineTo(0.86, 0.02);
@@ -205,30 +208,51 @@
       ccShape.quadraticCurveTo(-0.86, 0.12, -0.86, 0.02); ccShape.closePath();
       const ccGeo = new THREE.ExtrudeGeometry(ccShape, { depth: 1.1, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3 });
       ccGeo.translate(0, -0.5, -0.55);
-      const crankcase = new THREE.Mesh(ccGeo, M.castDark);
-      engGrp.add(crankcase);
-      // water-cooled single-cylinder section: block, head, rocker cover, coolant outlet
+      engGrp.add(new THREE.Mesh(ccGeo, M.castDark));
       const top = mech.waterCooledTop({ xs: [0], R: 0.33, yDeck: -0.38, yTop: 0.42, headH: 0.36, coverH: 0.22, cut: false, xa: -0.62, xb: 0.62, halfDepth: 0.5 });
       engGrp.add(top);
-      const accel = mech.accelerometer(1.35, M.alertAmber);
-      accel.position.y = 1.0;
-      engGrp.add(accel);
+      // hatched ground hint under the block: the block does not move in this picture
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 1.0), M.darkSteel);
+      pad.position.set(0.95, -1.06, 0);
+      view.scene.add(pad);
 
-      // Bidirectional displacement indicator
-      const dispArrowUp = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.30, 14), M.sensorGreen);
-      dispArrowUp.position.set(1.22, 0.48, 0);
-      const dispArrowDn = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.30, 14), M.sensorGreen);
-      dispArrowDn.rotation.x = Math.PI;
-      dispArrowDn.position.set(1.22, -0.48, 0);
-      const dispBar = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.90, 12), M.sensorGreen);
-      dispBar.position.set(1.22, 0, 0);
-      const dispGrp = new THREE.Group();
-      dispGrp.position.set(2.15, -0.1, 0);
-      dispGrp.add(dispArrowUp, dispArrowDn, dispBar);
-      view.scene.add(dispGrp);
+      // bracket: root plate bolted to the crankcase side face
+      const rootX = 0.95 + 0.92 * 0.72, rootY = -0.42, bL = 1.45, bT = 0.07, bW = 0.42, NSEG = 60;
+      const flange = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.56), M.steel);
+      flange.position.set(rootX + 0.025, rootY, 0);
+      view.scene.add(flange);
+      for (const by of [-0.13, 0.13]) for (const bz of [-0.18, 0.18]) {
+        const bolt = mech.cylX(0.035, 0.05, M.darkSteel, 6);
+        bolt.position.set(rootX + 0.07, rootY + by, bz);
+        view.scene.add(bolt);
+      }
+      const bGeo = new THREE.BoxGeometry(bL, bT, bW, NSEG, 1, 1);
+      bGeo.translate(bL / 2, 0, 0);
+      const bPos = bGeo.attributes.position;
+      const bBase = Float32Array.from(bPos.array);
+      const bCol = new Float32Array(bPos.count * 3);
+      bGeo.setAttribute('color', new THREE.BufferAttribute(bCol, 3));
+      const bMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.05, roughness: 0.6 });
+      const bracket = new THREE.Mesh(bGeo, bMat);
+      bracket.position.set(rootX + 0.05, rootY, 0);
+      view.scene.add(bracket);
+      // accessory at the free end (e.g. a pump / box) with the accelerometer on it
+      const tipGrp = new THREE.Group();
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.28, 0.38), M.castAlu);
+      box.position.y = 0.175;
+      tipGrp.add(box);
+      const accel = mech.accelerometer(0.9, M.alertAmber);
+      accel.position.y = 0.32;
+      tipGrp.add(accel);
+      view.scene.add(tipGrp);
+      // ghost marks of the extreme tip positions
+      const ghostMat = new THREE.MeshBasicMaterial({ color: 0xd9dee5, transparent: true, opacity: 0.55 });
+      const gUp = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.012, 0.012), ghostMat);
+      const gDn = gUp.clone();
+      view.scene.add(gUp, gDn);
 
       this.view = view;
-      this.parts = { f16Wrap, f16, engGrp, dispGrp, dispArrowUp, dispArrowDn, dispBar, baseQ, trails, streaks, streakSeeds, C, Rt, back, jetPos, fwd, hor, up };
+      this.parts = { f16Wrap, f16, engGrp, bracket, bPos, bBase, bCol, bL, rootX, rootY, tipGrp, gUp, gDn, baseQ, trails, streaks, streakSeeds, C, Rt, back, jetPos, fwd, hor, up };
 
       const slFreq = document.getElementById('s4p-freq');
       const slAcc = document.getElementById('s4p-acc');
@@ -280,6 +304,9 @@
       syncSlider();
       this.updateReadouts();
     },
+    /** root bending stress [MPa] of the example bracket for tip deflection xM [m]:
+        steel, L = 100 mm, t = 3 mm → σ = 3·E·(t/2)·x / L² = 90 MPa per mm */
+    rootStress: function (xM) { return 3 * 200e3 * 1.5 * (xM * 1e3) / (100 * 100); },
     /** current a [g], v [mm/s], x [µm] from the held quantity and f */
     kin: function () {
       const w = 2 * Math.PI * this.freq;
@@ -305,7 +332,10 @@
       set('s4p-disp-out', dispStr);
       set('s4p-vel-out', vStr);
       set('s4p-acc2-out', gStr);
-      set('s4p-hud-right', 'Sağ: motor bloğu ' + gStr + ' · ' + fStr + ' → ±' + dispStr);
+      const sig = this.rootStress(xMeters);
+      const sigStr = sig >= 1000 ? '> 1000 MPa' : (sig >= 1 ? sig.toFixed(0) + ' MPa' : sig.toFixed(3) + ' MPa');
+      set('s4p-hud-right', 'Sağ: braket ucu ' + gStr + ' · ' + fStr + ' → ±' + dispStr);
+      set('s4p-sig-out', sigStr);
 
       const notes = {
         acc: '<strong>İvme sabitken</strong> x = a/(2πf)²: frekans 10 kat artarsa yer değiştirme 100 kat azalır. Bu ters orantı yalnızca ivme sabit kaldığında geçerlidir.',
@@ -317,14 +347,17 @@
 
       const elV = document.getElementById('s4p-verdict');
       if (elV) {
-        if (vMms > 120 || xMeters > 0.002) {
-          elV.textContent = 'Büyük yer değiştirme ve gerinim: düşük frekansta yüksek ivme, yapıyı gerçekten zorlar.';
+        if (f < 5) {
+          elV.textContent = 'Bu kadar düşük frekansta aynı ivme metrelerce yer değiştirme demektir; böyle bir salınım braketi kırar. Uçaktaki 9g ise salınım değil, sürekli bir yüktür.';
           elV.className = 'verdict-box verdict-red';
-        } else if (vMms > 25) {
-          elV.textContent = 'Belirgin titreşim hızı: uzun süreli çalışmada yorulma riski oluşur.';
+        } else if (sig > 200) {
+          elV.textContent = 'Kök gerilmesi ' + sigStr + ': örnek çelik braketin yorulma sınırının (≈200 MPa) üzerinde. Bu genlikte çatlak kökte başlar.';
+          elV.className = 'verdict-box verdict-red';
+        } else if (sig > 50) {
+          elV.textContent = 'Kök gerilmesi ' + sigStr + ': kırmaz ama milyonlarca çevrimde yorulmaya katkı yapar.';
           elV.className = 'verdict-box verdict-amber';
         } else {
-          elV.textContent = 'Yer değiştirme mikron mertebesinde: ivme yüksek görünse de gerinim elastik sınırların çok altında kalır.';
+          elV.textContent = 'Kök gerilmesi ' + sigStr + ': uç yalnızca ±' + dispStr + ' eğiliyor. İvme yüksek görünse de gerilme yorulma sınırının çok altında.';
           elV.className = 'verdict-box verdict-green';
         }
       }
@@ -427,16 +460,32 @@
       });
       sp.needsUpdate = true;
 
-      const xUm = this.kin().xUm;
-      const visAmp = Math.max(0.012, Math.min(0.68, Math.log10(Math.max(xUm, 0.05) + 1) * 0.17));
+      // tip deflection (visual, log-compressed) and real root stress
+      const k = this.kin(), sigma = this.rootStress(k.xM);
+      const visAmp = Math.max(0.006, Math.min(0.42, Math.log10(Math.max(k.xUm, 0.05) + 1) * 0.11));
       const visSpeed = Math.min(48, 3.2 + Math.log10(Math.max(this.freq, 1)) * 11);
-      p.engGrp.position.y = -0.15 + Math.sin(t * visSpeed) * visAmp;
-
-      const arrowMat = xUm > 500 ? M.faultRed : (xUm > 30 ? M.alertAmber : M.sensorGreen);
-      p.dispArrowUp.material = arrowMat;
-      p.dispArrowDn.material = arrowMat;
-      p.dispBar.material = arrowMat;
-      p.dispGrp.scale.set(1, Math.max(0.28, visAmp * 2.2), 1);
+      const yTip = Math.sin(t * visSpeed) * visAmp;
+      const r = Math.min(1.2, sigma / 200);                      // fraction of the fatigue limit
+      const pos = p.bPos, base = p.bBase, col = p.bCol;
+      const c0 = [0.06, 0.075, 0.095], c1 = [0.78, 0.30, 0.0], c2 = [0.62, 0.0, 0.0];
+      for (let i = 0; i < pos.count; i++) {
+        const x0 = base[i * 3], s = x0 / p.bL;
+        const y = yTip * (3 * s * s - s * s * s) / 2;           // cantilever deflection shape
+        const slope = yTip * (6 * s - 3 * s * s) / (2 * p.bL);
+        pos.setXYZ(i, x0 - base[i * 3 + 1] * slope, base[i * 3 + 1] + y, base[i * 3 + 2]);
+        const u = Math.min(1, r * (1 - s));                      // bending stress ∝ (1 − s)
+        let cc;
+        if (u < 0.5) { const q = u / 0.5; cc = [c0[0] + (c1[0] - c0[0]) * q, c0[1] + (c1[1] - c0[1]) * q, c0[2] + (c1[2] - c0[2]) * q]; }
+        else { const q = (u - 0.5) / 0.5; cc = [c1[0] + (c2[0] - c1[0]) * q, c1[1] + (c2[1] - c1[1]) * q, c1[2] + (c2[2] - c1[2]) * q]; }
+        col[i * 3] = cc[0]; col[i * 3 + 1] = cc[1]; col[i * 3 + 2] = cc[2];
+      }
+      pos.needsUpdate = true; p.bracket.geometry.attributes.color.needsUpdate = true;
+      p.bracket.geometry.computeVertexNormals();
+      const tipX = p.rootX + 0.05 + p.bL - 0.15;
+      p.tipGrp.position.set(tipX, p.rootY + yTip * (3 * 0.81 - 0.729) / 2 + 0.035, 0);
+      p.tipGrp.rotation.z = Math.atan(yTip * 2.97 / (2 * p.bL));
+      p.gUp.position.set(tipX + 0.22, p.rootY + visAmp, 0.25);
+      p.gDn.position.set(tipX + 0.22, p.rootY - visAmp, 0.25);
 
       Vib3D.mount('three-s4p', this.view);
       this.drawCurve();

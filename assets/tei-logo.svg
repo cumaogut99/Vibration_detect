@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 162 80" width="162" height="80">
+  <!-- TEI word mark: approximation drawn for this presentation. Replace this file with the official logo if available. -->
+  <g fill="none" stroke="#1d2b5b">
+    <path d="M 56 21 A 27 27 0 1 0 56 59" stroke-width="9"/>
+    <path d="M 45 30 A 13.5 13.5 0 1 0 45 50" stroke-width="3.2"/>
+  </g>
+  <circle cx="35" cy="40" r="4.4" fill="#1d2b5b"/>
+  <g transform="translate(60 0) skewX(-14)">
+    <text x="18" y="63" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900"
+          font-size="58" letter-spacing="-2" fill="#1d2b5b">TEI</text>
+  </g>
+  <rect x="62" y="35" width="96" height="2.4" fill="#ffffff"/>
+  <rect x="62" y="48" width="96" height="2.4" fill="#ffffff"/>
+</svg>

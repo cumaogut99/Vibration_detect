@@ -23,6 +23,7 @@
           Sensör yerleşimi · Teşhis akışı · Zorluklar ve sınırlar · Vaka çalışmaları
         </div>
       </div>
+      <img class="cover-logo" src="assets/tei-logo.svg" alt="TEI">
       <div class="cover-foot"><span>Aralık 2026</span><span>Sunumda ilerlemek için → / ← tuşlarını kullanın</span></div>
     </section>
 
@@ -92,7 +93,7 @@
       <div class="slide-header">
         <div class="slide-eyebrow">Temel kavramlar</div>
         <h1 class="slide-title">Uçakta 9g sınırken motor bloğunda ölçülen 80g neden kırılmaya yol açmaz?</h1>
-        <p class="slide-lead">Aynı “g” birimi iki farklı olayı anlatır: manevradaki sürekli (≈0 Hz) ivme ve yüksek frekanslı, çok küçük genlikli salınım.</p>
+        <p class="slide-lead">Aynı “g” birimi iki farklı olayı anlatır. Parçayı zorlayan ivmenin kendisi değil, parçanın bir ucu sabitken diğer ucunun ne kadar yer değiştirdiği (eğilme) ve bunun oluşturduğu gerilmedir.</p>
       </div>
       <div class="slide-body">
         <div class="lab-layout" style="grid-template-columns: 1.15fr 1fr;">
@@ -102,9 +103,9 @@
               <div class="hud-overlay">
                 <div class="hud-row">
                   <span class="hud-chip red">Sol: 9g koordineli dönüş, yatış 83.6° (≈0 Hz)</span>
-                  <span id="s4p-hud-right" class="hud-chip cyan">Sağ: motor bloğu</span>
+                  <span id="s4p-hud-right" class="hud-chip cyan">Sağ: braket ucu</span>
                 </div>
-                <div class="hud-row"><span class="hud-chip">Kırmızı ok: taşıma kuvveti = 9 × ağırlık · Beyaz ok: ağırlık</span><span class="hud-chip hint">Sürükle: döndür</span></div>
+                <div class="hud-row"><span class="hud-chip">Sol: kırmızı ok taşıma kuvveti = 9 × ağırlık</span><span class="hud-chip">Sağ: braket kökten cıvatalı, uç salınır · renk = eğilme gerilmesi (gri düşük, kırmızı yüksek)</span></div>
               </div>
             </div>
             <div class="formula-banner">
@@ -134,10 +135,11 @@
                 <input type="range" id="s4p-acc" min="1" max="150" step="1" value="50">
               </label>
             </div>
-            <div class="grid-3" style="gap: 10px;">
+            <div class="grid-3" style="gap: 10px; grid-template-columns: repeat(4, 1fr);">
               <div class="stat-mini"><div class="sm-lbl">Yer değiştirme x</div><div id="s4p-disp-out" class="sm-val">0.50 µm</div></div>
               <div class="stat-mini"><div class="sm-lbl">Hız v</div><div id="s4p-vel-out" class="sm-val">15.6 mm/s</div></div>
               <div class="stat-mini"><div class="sm-lbl">İvme a</div><div id="s4p-acc2-out" class="sm-val">50 g</div></div>
+              <div class="stat-mini"><div class="sm-lbl">Kök gerilmesi σ</div><div id="s4p-sig-out" class="sm-val">0.045 MPa</div></div>
             </div>
             <div class="canvas-box" style="min-height: 210px;"><canvas id="cv-s4p-curve"></canvas></div>
             <div id="s4p-hold-note" class="note-box"></div>
@@ -697,6 +699,7 @@
         <div class="cover-rule"></div>
         <p class="cover-sub" style="margin-top:0;">Sorular ve tartışma</p>
       </div>
+      <img class="cover-logo" src="assets/tei-logo.svg" alt="TEI">
       <div class="cover-foot"><span>Pistonlu Uçak Motorlarında Titreşimle Arıza Tespiti</span><span>Pistonlu Motorlar Ekibi</span></div>
     </section>
 

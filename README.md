@@ -44,3 +44,7 @@ Motor su soğutmalıdır (silindir gömleği, su ceketi); hava soğutma kanatç�
 - `js/plots.js` — grafikler
 - `js/engine3d.js`, `js/mech3d.js` — 3B sahne ve mekanik parçalar
 - `js/slides-part1.js` … `js/slides-part4.js` — slayt etkileşimleri
+
+## Logo
+
+`assets/tei-logo.svg` sunum için çizilmiş bir yaklaşık logodur. Kurumsal logo dosyası varsa aynı adla (SVG) bu dosyanın yerine koymanız yeterlidir; PNG kullanılacaksa `js/app.js` ve `index.html` içindeki `tei-logo.svg` yollarını değiştirin.
