@@ -469,3 +469,7 @@ strong { font-weight: 600; color: var(--ink); }
   .slide { display: flex !important; position: relative; height: 900px; page-break-after: always; }
   .nav-dock, .modal-backdrop { display: none !important; }
 }
+
+/* torsion dial inset (slide 8) */
+.canvas-box canvas.twist-inset, .twist-inset { position: absolute; left: auto; bottom: auto; right: 12px; top: 48px; width: 330px !important; height: 150px !important; background: rgba(255,255,255,0.95); border: 1px solid var(--rule); display: none; z-index: 3; }
+.canvas-box canvas.twist-inset.on, .twist-inset.on { display: block; }

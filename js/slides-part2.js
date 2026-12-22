@@ -120,6 +120,35 @@
         });
       });
     },
+    /** 2D dials: twist of each station relative to a rigid shaft (exaggerated ×1) */
+    drawTwist: function (on, phis, ang) {
+      const cv = document.getElementById('cv-s8m-twist');
+      if (!cv) return;
+      cv.classList.toggle('on', on);
+      if (!on) return;
+      const pr = VibPlots.prepCanvas(cv);
+      if (!pr) return;
+      const { ctx, w, h } = pr;
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.font = '600 13px Segoe UI, Calibri, Arial, sans-serif'; ctx.fillStyle = '#1c2026'; ctx.textAlign = 'left';
+      ctx.fillText('Krank boyunca burulma · kesikli: rijit mil', 10, 18);
+      const names = ['Volan (düğüm)', 'Orta yatak', 'Ön uç / TVD'];
+      const R = 34;
+      phis.forEach((ph, i) => {
+        const cx = 55 + i * 110, cy = 80;
+        ctx.strokeStyle = '#b9bec6'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+        // rigid reference (crank angle) and twisted needle
+        const a0 = -Math.PI / 2 + ang, a1 = a0 + ph;
+        ctx.strokeStyle = '#9aa1ab'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(a0), cy + R * Math.sin(a0)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = '#c2410c'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(a1), cy + R * Math.sin(a1)); ctx.stroke();
+        ctx.fillStyle = '#c2410c'; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#3c434d'; ctx.textAlign = 'center'; ctx.font = '12px Segoe UI, Calibri, Arial, sans-serif';
+        ctx.fillText(names[i], cx, cy + R + 16);
+        ctx.fillText((ph >= 0 ? '+' : '') + (ph * 180 / Math.PI).toFixed(0) + '°', cx, 34 - 0);
+      });
+    },
     render: function (t) {
       const fault = this.fault, theme = VibPlots.theme(), f1 = 50;
 
@@ -365,9 +394,32 @@
       sens.position.set(-0.05, yRoof + headH, -0.30);
       root.add(sens);
 
+      // Twist indicators along the crankshaft: a painted line on the shaft surface and
+      // radial pointers. Each turns by (crank angle + local twist φ(x)); white ghosts show
+      // where a rigid shaft would be, so the torsional wind-up becomes visible.
+      const twX0 = -0.85, twX1 = 1.32, twR = 0.142, NTW = 90;
+      const ribGeo = new THREE.BoxGeometry(twX1 - twX0, 0.012, 0.055, NTW, 1, 1);
+      ribGeo.translate((twX0 + twX1) / 2, 0, 0);
+      const ribBase = Float32Array.from(ribGeo.attributes.position.array);
+      const ribbon = new THREE.Mesh(ribGeo, new THREE.MeshBasicMaterial({ color: 0xf2b632 }));
+      ribbon.position.y = crankY;
+      root.add(ribbon);
+      const twistStations = [];
+      const armMat = new THREE.MeshBasicMaterial({ color: 0xf2b632 });
+      const ghostMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false });
+      for (const sx of [-0.80, 0.40, 1.30]) {
+        const mk = (mat, w) => {
+          const g = new THREE.Group(); g.position.set(sx, crankY, 0);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(w, 0.52, 0.04), mat); arm.position.y = 0.40;
+          const tip = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), mat); tip.position.y = 0.67;
+          g.add(arm, tip); root.add(g); return g;
+        };
+        twistStations.push({ x: sx, arm: mk(armMat, 0.045), ghost: mk(ghostMat, 0.022) });
+      }
+
       this.view = view;
       this.theta = 0; this.lastT = null; this.prevOpen = false; this.seatAge = 9;
-      this.parts = { root, crankSpin, piston, rod, crankY, rc, L, vIn, vEx, vFace, camSpin, hCam, beta, noseIn, noseEx, belt, r1, pulC, pulK, tvdHub, tvdRing, tvdElast, mounts, yRoof };
+      this.parts = { root, crankSpin, piston, rod, crankY, rc, L, vIn, vEx, vFace, camSpin, hCam, beta, noseIn, noseEx, belt, r1, pulC, pulK, tvdHub, tvdRing, tvdElast, mounts, yRoof, ribbon, ribBase, twX0, twX1, twR, twistStations };
 
       const notes = {
         valve:     'Supap mekanizması (aşırı boşluk, kırık yay, kam aşınması): Kam mili krankın yarı hızında (0.5X) döner. Supap oturma darbeleri emme/egzoz kapanma açılarına kilitli kısa, yüksek frekanslı paketler üretir.',
@@ -384,6 +436,35 @@
         });
       });
     },
+    /** 2D dials: twist of each station relative to a rigid shaft (exaggerated ×1) */
+    drawTwist: function (on, phis, ang) {
+      const cv = document.getElementById('cv-s8m-twist');
+      if (!cv) return;
+      cv.classList.toggle('on', on);
+      if (!on) return;
+      const pr = VibPlots.prepCanvas(cv);
+      if (!pr) return;
+      const { ctx, w, h } = pr;
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.font = '600 13px Segoe UI, Calibri, Arial, sans-serif'; ctx.fillStyle = '#1c2026'; ctx.textAlign = 'left';
+      ctx.fillText('Krank boyunca burulma · kesikli: rijit mil', 10, 18);
+      const names = ['Volan (düğüm)', 'Orta yatak', 'Ön uç / TVD'];
+      const R = 34;
+      phis.forEach((ph, i) => {
+        const cx = 55 + i * 110, cy = 80;
+        ctx.strokeStyle = '#b9bec6'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+        // rigid reference (crank angle) and twisted needle
+        const a0 = -Math.PI / 2 + ang, a1 = a0 + ph;
+        ctx.strokeStyle = '#9aa1ab'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(a0), cy + R * Math.sin(a0)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = '#c2410c'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(a1), cy + R * Math.sin(a1)); ctx.stroke();
+        ctx.fillStyle = '#c2410c'; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#3c434d'; ctx.textAlign = 'center'; ctx.font = '12px Segoe UI, Calibri, Arial, sans-serif';
+        ctx.fillText(names[i], cx, cy + R + 16);
+        ctx.fillText((ph >= 0 ? '+' : '') + (ph * 180 / Math.PI).toFixed(0) + '°', cx, 34 - 0);
+      });
+    },
     render: function (t) {
       const fault = this.fault, theme = VibPlots.theme(), f1 = 50;
 
@@ -391,8 +472,26 @@
         const p = this.parts, mech = Vib3D.mech;
         const dt = this.lastT === null ? 0 : Math.max(0, Math.min(0.05, t - this.lastT));
         this.lastT = t;
-        this.theta += 2.3 * dt;
+        this.theta += (fault === 'torsional' ? 1.1 : 2.3) * dt;
         const ang = this.theta;
+
+        // torsional wind-up: node at the flywheel end, largest at the free nose (1st mode)
+        const twAmp = fault === 'torsional' ? 0.55 * Math.sin(3 * ang) : 0.03 * Math.sin(2 * ang);
+        const phi = x => twAmp * Math.max(0, (x - p.twX0) / (p.twX1 - p.twX0));
+        {
+          const pos = p.ribbon.geometry.attributes.position, b = p.ribBase;
+          for (let i = 0; i < pos.count; i++) {
+            const x = b[i * 3], yy = b[i * 3 + 1] + p.twR, zz = b[i * 3 + 2];
+            const a2 = ang + phi(x), c = Math.cos(a2), sn = Math.sin(a2);
+            pos.setXYZ(i, x, yy * c - zz * sn, yy * sn + zz * c);
+          }
+          pos.needsUpdate = true;
+          p.twistStations.forEach(st => { st.arm.rotation.x = ang + phi(st.x); st.ghost.rotation.x = ang; });
+          const twOn = fault === 'torsional';
+          p.ribbon.visible = twOn;
+          p.twistStations.forEach(st => { st.arm.visible = twOn; st.ghost.visible = twOn; });
+        }
+        this.drawTwist(fault === 'torsional', p.twistStations.map(st => phi(st.x)), ang);
 
         // crank-slider
         p.crankSpin.rotation.x = ang;
@@ -427,7 +526,7 @@
 
         // TVD: elastomer couples the inertia ring to the hub
         const twistOK = 0.04 * Math.sin(2 * ang);
-        const twist = fault === 'torsional' ? 0.42 * Math.sin(3 * ang) : twistOK;
+        const twist = phi(1.12);
         p.tvdHub.rotation.z = ang + twist;
         p.tvdRing.rotation.z = ang + (fault === 'torsional' ? 0.02 * Math.sin(ang) : twistOK * 0.4);
         p.tvdElast.rotation.z = ang + twist * 0.5;

@@ -1,6 +1,6 @@
 # Pistonlu Uçak Motorlarında Titreşimle Arıza Tespiti — Etkileşimli Eğitim Sunumu
 
-Pistonlu motorlar ekibi için hazırlanmış, tamamen çevrimdışı çalışan 19 slaytlık eğitim sunumu. Slaytlar 16:9 sabit sayfa düzenindedir ve ekrana göre ölçeklenir. 3B sahneler Three.js (`vendor/three.min.js`, yerel) ile, spektrum ve zarf hesapları tarayıcıda gerçek zamanlı yapılır.
+Tamamen çevrimdışı çalışan 18 slaytlık eğitim sunumu. Slaytlar 16:9 sabit sayfa düzenindedir ve ekrana göre ölçeklenir. 3B sahneler Three.js (`vendor/three.min.js`, yerel) ile, spektrum ve zarf hesapları tarayıcıda gerçek zamanlı yapılır.
 
 ## Çalıştırma
 
@@ -28,10 +28,9 @@ Pistonlu motorlar ekibi için hazırlanmış, tamamen çevrimdışı çalışan 
 | 13 | Titreşimle çatlak tespiti: doğal frekans kayması ve dönen şaftta nefes alan çatlak (2X) |
 | 14 | Arıza teşhis matrisi (filtrelenebilir) |
 | 15 | Sensör yerleşimi: eksenel ve açısal titreşimin ayrı ölçülmesi, takometre dişlisi motor ile redüktör arasında |
-| 16 | Beş adımlı teşhis akışı ve montaj tipine göre bant genişliği |
-| 17 | Zorluklar ve sınırlar: elektrik motorlu makinelerle karşılaştırma, bilerek arızalandırılmış parçalarla bilgi birikimi |
-| 18 | Vaka çalışmaları |
-| 19 | Teşekkür |
+| 16 | Zorluklar ve sınırlar: elektrik motorlu makinelerle karşılaştırma, bilerek arızalandırılmış parçalarla bilgi birikimi |
+| 17 | Vaka çalışmaları |
+| 18 | Teşekkür |
 
 Motor su soğutmalıdır (silindir gömleği, su ceketi); hava soğutma kanatçığı yoktur. Zaman alanı grafikleri osiloskop taraması gibi soldan sağa akar.
 
@@ -47,4 +46,4 @@ Motor su soğutmalıdır (silindir gömleği, su ceketi); hava soğutma kanatç�
 
 ## Logo
 
-`assets/tei-logo.svg` sunum için çizilmiş bir yaklaşık logodur. Kurumsal logo dosyası varsa aynı adla (SVG) bu dosyanın yerine koymanız yeterlidir; PNG kullanılacaksa `js/app.js` ve `index.html` içindeki `tei-logo.svg` yollarını değiştirin.
+Sunum önce `assets/tei-logo.png` dosyasını arar; bu dosya yoksa `assets/tei-logo.svg` (elle çizilmiş yaklaşık logo) kullanılır. Resmî logoyu PNG olarak `assets/tei-logo.png` adıyla koymanız (veya resmî SVG'yi `assets/tei-logo.svg` dosyasının yerine koymanız) yeterlidir.

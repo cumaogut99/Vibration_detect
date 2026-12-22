@@ -14,16 +14,15 @@
     <section class="slide cover" id="slide-1">
       <div class="cover-band"></div>
       <div class="cover-inner">
-        <div class="cover-kicker">Pistonlu Motorlar Ekibi · Teknik Eğitim</div>
         <h1 class="cover-title">Pistonlu Uçak Motorlarında Titreşimle Arıza Tespiti</h1>
         <p class="cover-sub">Su soğutmalı pistonlu motor, üç dişli redüksiyon dişli kutusu ve pervanede arıza imzaları: ölçüm, sinyal işleme ve yorumlama</p>
         <div class="cover-rule"></div>
         <div class="cover-meta">
           Temel kavramlar · Motor, dişli kutusu, rulman ve pervane arızaları · Çatlak tespiti<br>
-          Sensör yerleşimi · Teşhis akışı · Zorluklar ve sınırlar · Vaka çalışmaları
+          Sensör yerleşimi · Zorluklar ve sınırlar · Vaka çalışmaları
         </div>
       </div>
-      <img class="cover-logo" src="assets/tei-logo.svg" alt="TEI">
+      <img class="cover-logo" src="assets/tei-logo.png" onerror="this.onerror=null;this.src='assets/tei-logo.svg'" alt="TEI">
       <div class="cover-foot"><span>Aralık 2026</span><span>Sunumda ilerlemek için → / ← tuşlarını kullanın</span></div>
     </section>
 
@@ -291,6 +290,7 @@
             <div id="three-s8m" class="three-host"></div>
             <div class="hud-overlay">
               <div class="hud-row"><span class="hud-chip">Eksantrik mili · supaplar · TVD · elastomer takozlar</span><span class="hud-chip hint">Sürükle: döndür</span></div>
+              <canvas id="cv-s8m-twist" class="twist-inset"></canvas>
             </div>
           </div>
           <div class="col-stack">
@@ -576,34 +576,8 @@
       </div>
     </section>
 
-    <!-- ==================== 16 · TEŞHİS AKIŞI ==================== -->
+    <!-- ==================== 16 · ZORLUKLAR VE SINIRLAR ==================== -->
     <section class="slide" id="slide-16">
-      <div class="slide-header">
-        <div class="slide-eyebrow">Yöntem</div>
-        <h1 class="slide-title">Beş adımlı teşhis akışı ve montaj tipine göre bant genişliği</h1>
-        <p class="slide-lead">Spektruma rastgele bakmak yerine her ölçümde aynı sırayı izleyin.</p>
-      </div>
-      <div class="slide-body" style="justify-content: space-between;">
-        <div style="display:grid; grid-template-columns: repeat(5, 1fr); gap: 22px;">
-          <div class="step-card"><div class="step-num">1</div><h4>Referans kayıt</h4><p>Sağlam motorun rölanti, seyir ve tam güç spektrumlarını arşivleyin. Değişim ancak referansa göre görülür.</p></div>
-          <div class="step-card"><div class="step-num">2</div><h4>Frekans haritası</h4><p>Takometreyle krank f<sub>k</sub>, pervane f<sub>p</sub>, GMF ve rulman frekanslarını spektrumda işaretleyin.</p></div>
-          <div class="step-card"><div class="step-num">3</div><h4>Yön ve faz</h4><p>Radyal/eksenel oranına ve fazın kararlılığına bakın (balans: radyal; hatve, kaçıklık: eksenel).</p></div>
-          <div class="step-card"><div class="step-num">4</div><h4>Zarf ve TSA</h4><p>Rulmanlar için zarf analizi, dişli darbeleri için zaman senkron ortalama (TSA) uygulayın.</p></div>
-          <div class="step-card"><div class="step-num">5</div><h4>Yük ve devir testi</h4><p>Devir sabitken torku değiştirin: balans değişmez, hatve hatası büyür, dişli vuruntusu yük binince kaybolur.</p></div>
-        </div>
-        <div class="card" style="gap: 12px;">
-          <h4 class="card-title">İvmeölçer montaj tipine göre güvenilir frekans aralığı</h4>
-          <div class="mount-bar-row"><span>Saplama (stud)</span><div class="mount-track"><div class="mount-fill" style="width:100%; background: var(--green);"></div></div><span class="text-green">15 – 25 kHz</span></div>
-          <div class="mount-bar-row"><span>İnce epoksi / yapıştırıcı</span><div class="mount-track"><div class="mount-fill" style="width:52%; background: var(--accent);"></div></div><span class="text-cyan">6 – 10 kHz</span></div>
-          <div class="mount-bar-row"><span>Düz mıknatıs taban</span><div class="mount-track"><div class="mount-fill" style="width:18%; background: var(--accent-2);"></div></div><span class="text-amber">1.5 – 2.5 kHz</span></div>
-          <div class="mount-bar-row"><span>El probu</span><div class="mount-track"><div class="mount-fill" style="width:8%; background: var(--red);"></div></div><span class="text-red">&lt; 1 kHz</span></div>
-          <div class="note-box">Vuruntu (6–12 kHz), erken rulman hasarı (2–15 kHz) ve turboşarj ölçümlerinde mıknatıs veya el probu kullanılmamalıdır: sensör kendi montaj rezonansına girer ve gerçek olmayan tepeler üretir.</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 17 · ZORLUKLAR VE SINIRLAR ==================== -->
-    <section class="slide" id="slide-17">
       <div class="slide-header">
         <div class="slide-eyebrow">Gerçekçi beklentiler</div>
         <h1 class="slide-title">Titreşimle arıza tespiti neden zor, bazen neden mümkün değil?</h1>
@@ -654,8 +628,8 @@
       </div>
     </section>
 
-    <!-- ==================== 18 · VAKA ÇALIŞMALARI ==================== -->
-    <section class="slide" id="slide-18">
+    <!-- ==================== 17 · VAKA ÇALIŞMALARI ==================== -->
+    <section class="slide" id="slide-17">
       <div class="slide-header">
         <div class="slide-eyebrow">Uygulama</div>
         <h1 class="slide-title">Vaka çalışmaları</h1>
@@ -691,16 +665,16 @@
       </div>
     </section>
 
-    <!-- ==================== 19 · TEŞEKKÜRLER ==================== -->
-    <section class="slide cover" id="slide-19">
+    <!-- ==================== 18 · TEŞEKKÜRLER ==================== -->
+    <section class="slide cover" id="slide-18">
       <div class="cover-band"></div>
       <div class="cover-inner">
         <h1 class="thanks-title">Teşekkür ederim</h1>
         <div class="cover-rule"></div>
         <p class="cover-sub" style="margin-top:0;">Sorular ve tartışma</p>
       </div>
-      <img class="cover-logo" src="assets/tei-logo.svg" alt="TEI">
-      <div class="cover-foot"><span>Pistonlu Uçak Motorlarında Titreşimle Arıza Tespiti</span><span>Pistonlu Motorlar Ekibi</span></div>
+      <img class="cover-logo" src="assets/tei-logo.png" onerror="this.onerror=null;this.src='assets/tei-logo.svg'" alt="TEI">
+      <div class="cover-foot"><span>Pistonlu Uçak Motorlarında Titreşimle Arıza Tespiti</span><span></span></div>
     </section>
 
   </main>
@@ -710,7 +684,7 @@
 <div class="nav-dock">
   <button type="button" id="btn-grid" title="Tüm slaytlar (G)">Slaytlar</button>
   <button type="button" id="btn-prev" title="Önceki (←)">‹</button>
-  <span id="slide-counter" class="nav-count">1 / 19</span>
+  <span id="slide-counter" class="nav-count">1 / 18</span>
   <button type="button" id="btn-next" title="Sonraki (→)">›</button>
   <button type="button" id="btn-play" title="Animasyonu durdur / başlat (Boşluk)">Durdur</button>
   <button type="button" id="btn-full" title="Tam ekran (F)">Tam ekran</button>

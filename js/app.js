@@ -21,7 +21,6 @@
     { id: 'slideCrack', title: 'Titreşimle çatlak tespiti' },
     { id: 'slide13',    title: 'Arıza teşhis matrisi' },
     { id: 'slide14',    title: 'Sensör yerleşimi' },
-    { id: 'slide15',    title: 'Teşhis akışı ve montaj' },
     { id: 'slideHard',  title: 'Zorluklar ve sınırlar' },
     { id: 'slide16',    title: 'Vaka çalışmaları' },
     { id: 'thanks',     title: 'Teşekkürler' }
@@ -48,7 +47,7 @@
       const f = document.createElement('footer');
       f.className = 'slide-footer';
       f.innerHTML = '<span>' + COURSE + '</span><span>' + (SLIDE_META[i] ? SLIDE_META[i].title : '') +
-        '</span><span class="sf-right"><span class="sf-num">' + (i + 1) + ' / ' + slides.length + '</span><img class="sf-logo" src="assets/tei-logo.svg" alt="TEI"></span>';
+        '</span><span class="sf-right"><span class="sf-num">' + (i + 1) + ' / ' + slides.length + '</span><img class="sf-logo" src="assets/tei-logo.png" onerror="this.onerror=null;this.src=\'assets/tei-logo.svg\'" alt="TEI"></span>';
       el.appendChild(f);
     });
   }
