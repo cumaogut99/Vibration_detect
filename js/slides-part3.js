@@ -392,7 +392,7 @@
       view.scene.add(shaft);
 
       // üç dişli redüktör (29 / 31 / 49), kapalı gövde
-      const tr = mech.gearTrain3({ z: [29, 31, 49], m: 0.032, width: 0.3, d: 1.75, side: 1, housing: 'closed', housingMat: paint });
+      const tr = mech.gearTrain3({ z: [29, 31, 49], m: 0.025, width: 0.3, collinear: true, housing: 'closed', housingMat: paint });
       tr.group.rotation.y = Math.PI / 2;
       tr.group.position.set(gbX, crankY, 0);
       view.scene.add(tr.group);
@@ -509,7 +509,11 @@
     render: function (t) {
       if (!this.view || !this.parts) return;
       const p = this.parts;
-      const theta = t * 2.6 + 0.06 * Math.sin(t * 5.2);
+      // inline-4: two firings per revolution → 2X crank speed ripple
+      const dtS = this.lastT === undefined || this.lastT === null ? 0 : Math.max(0, Math.min(0.05, t - this.lastT));
+      this.lastT = t;
+      this.thetaS = (this.thetaS || 0) + 2.6 * (1 + 0.06 * Math.cos(2 * (this.thetaS || 0))) * dtS;
+      const theta = this.thetaS;
       p.eng.update(theta, {});
       p.flyW.rotation.x = theta;
       p.tach.rotation.x = theta;

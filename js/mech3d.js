@@ -934,7 +934,8 @@
     const z = o.z || [29, 31, 49];
     const m = o.m || 0.04, w = o.width || 0.3;
     const a12 = (m * (z[0] + z[1])) / 2, a23 = (m * (z[1] + z[2])) / 2;
-    const d = o.d || 0.82 * (a12 + a23);
+    // collinear: all three centres on one straight line (crank — idler — propeller)
+    const d = o.collinear ? (a12 + a23) : (o.d || 0.82 * (a12 + a23));
     const h = (a12 * a12 - a23 * a23 + d * d) / (2 * d);
     const e = Math.sqrt(Math.max(0, a12 * a12 - h * h)) * (o.side || 1);
     const C = [new THREE.Vector2(0, 0), new THREE.Vector2(e, h), new THREE.Vector2(0, d)];
@@ -1001,6 +1002,24 @@
         const race = mech.cylZ(rr * 0.72, 0.30, mm.steel, 40); race.position.set(c.x, c.y, -hw - 0.18);
         const shaft = mech.cylZ([0.1, 0.08, 0.14][i] * (m / 0.05) * 1.05, w + 0.7, i === 1 ? mm.journal : mm.steel, 32); shaft.position.set(c.x, c.y, -0.1);
         g.add(boss, race, shaft);
+      });
+    }
+    // rolling-element bearings on both sides of the crank and idler gears (as in the real unit)
+    if (o.bearings) {
+      [0, 1].forEach(i => {
+        const rp = gears[i].userData.rp;
+        const rO = rp * (i === 0 ? 0.70 : 0.66), rI = rp * 0.36, bw = w * 0.62;
+        for (const sz of [-1, 1]) {
+          const bg = new THREE.Group();
+          bg.position.set(C[i].x, C[i].y, sz * (w / 2 + bw / 2 + 0.015));
+          const outer = mech.lathe([V2(rO * 0.80, -bw / 2), V2(rO - 0.012, -bw / 2), V2(rO, -bw / 2 + 0.012), V2(rO, bw / 2 - 0.012), V2(rO - 0.012, bw / 2), V2(rO * 0.80, bw / 2)], { mat: mm.steel, segs: 64, smooth: 0 });
+          const inner = mech.lathe([V2(rI, -bw / 2), V2(rI + (rO - rI) * 0.30, -bw / 2), V2(rI + (rO - rI) * 0.30, bw / 2), V2(rI, bw / 2)], { mat: mm.journal, segs: 64, smooth: 0 });
+          const seal = mech.lathe([V2(rI + (rO - rI) * 0.30, 0), V2(rO * 0.80, 0)], { mat: mm.sealBlue || mm.anodizedCyan, segs: 64, smooth: 0 });
+          seal.position.z = sz * (bw / 2 - 0.004);
+          outer.rotation.x = inner.rotation.x = seal.rotation.x = Math.PI / 2;
+          bg.add(outer, inner, seal);
+          g.add(bg);
+        }
       });
     }
     return { group: g, gears, centers: C, update, ratio, d, a12, a23, hw, z };

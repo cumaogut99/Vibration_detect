@@ -156,7 +156,12 @@
         const p = this.parts, mech = Vib3D.mech;
         const dt = this.lastT === null ? 0 : Math.max(0, Math.min(0.05, t - this.lastT));
         this.lastT = t;
-        this.theta += 2.2 * dt;
+        {
+          const cyc = ((this.theta % (4 * Math.PI)) + 4 * Math.PI) % (4 * Math.PI);
+          // single cylinder: speeds up during the power stroke (0–180°), slows during compression (540–720°)
+          const pulse = (cyc < Math.PI ? 0.16 * Math.sin(cyc) : 0) - (cyc > 3 * Math.PI ? 0.10 * Math.sin(cyc - 3 * Math.PI) : 0);
+          this.theta += 2.2 * (1 + pulse) * dt;
+        }
         const ang = this.theta;
         const cyc = mech.wrap(ang, 4 * Math.PI);
 
@@ -472,7 +477,11 @@
         const p = this.parts, mech = Vib3D.mech;
         const dt = this.lastT === null ? 0 : Math.max(0, Math.min(0.05, t - this.lastT));
         this.lastT = t;
-        this.theta += (fault === 'torsional' ? 1.1 : 2.3) * dt;
+        {
+          const cyc = ((this.theta % (4 * Math.PI)) + 4 * Math.PI) % (4 * Math.PI);
+          const pulse = (cyc < Math.PI ? 0.14 * Math.sin(cyc) : 0) - (cyc > 3 * Math.PI ? 0.09 * Math.sin(cyc - 3 * Math.PI) : 0);
+          this.theta += (fault === 'torsional' ? 1.1 : 2.3) * (1 + pulse) * dt;
+        }
         const ang = this.theta;
 
         // torsional wind-up: node at the flywheel end, largest at the free nose (1st mode)
@@ -605,7 +614,7 @@
     rpm: 3000, fault: 'broken', view: null, gearRoot: null, parts: null,
     Z: [29, 31, 49],
     init: function () {
-      const view = Vib3D.createScene({ camPos: [0.6, 1.0, 7.9], target: [0.15, 0.15, 0], fov: 35, gridY: -1.75 });
+      const view = Vib3D.createScene({ camPos: [3.0, 1.2, 7.2], target: [0.2, 0.0, 0], fov: 35, gridY: -1.75 });
       const gearRoot = new THREE.Group();
       view.scene.add(gearRoot);
       this.view = view;
@@ -644,10 +653,9 @@
       const broken = {};
       if (this.fault === 'broken') broken[0] = 0;
       if (this.fault === 'idler') broken[1] = 0;
-      const tr = mech.gearTrain3({ z: this.Z, m: 0.05, width: 0.42, d: 2.75, side: 1, housing: 'rear', broken });
-      // lay the train horizontally: crank gear left, propeller gear right, idler above
-      tr.group.rotation.z = -Math.PI / 2;
-      tr.group.position.set(-1.35, -0.25, 0);
+      const tr = mech.gearTrain3({ z: this.Z, m: 0.04, width: 0.40, collinear: true, bearings: true, housing: 'rear', broken });
+      // one vertical line as in the real unit: crank gear at the bottom, idler in the middle, propeller gear on top
+      tr.group.position.set(-0.45, -1.35, 0);
       this.gearRoot.add(tr.group);
       // labels as thin coloured rings on the hubs
       const ringCol = [0xc0611a, 0x8a939e, 0x2f6fb0];
@@ -674,8 +682,7 @@
         const sp = mkLabel(labTxt[i], labCss[i]);
         const rp = gg.userData.rp || 0.8;
         // local −x is world up after the −90° roll; idler label goes below its gear
-        if (i === 1) sp.position.set(tr.centers[i].x + rp * 0.55, tr.centers[i].y - rp - 0.85, 0.3);
-        else sp.position.set(tr.centers[i].x - (rp + 0.32), tr.centers[i].y, 0.3);
+        sp.position.set(tr.centers[i].x + gg.userData.ra + 0.85, tr.centers[i].y, 0.3);
         tr.group.add(sp);
       });
       // accelerometer on the housing near the crank-gear bearing
@@ -706,7 +713,9 @@
         const p = this.parts, mech = Vib3D.mech, tr = p.tr;
         const dt = this.lastT === undefined || this.lastT === null ? 0 : Math.max(0, Math.min(0.05, t - this.lastT));
         this.lastT = t;
-        this.theta = (this.theta || 0) + (0.7 + (this.rpm / 6000) * 1.0) * dt;
+        // crank speed is not constant: four firings per 720° give a 2X speed ripple at the input
+        const w0g = 0.7 + (this.rpm / 6000) * 1.0;
+        this.theta = (this.theta || 0) + w0g * (1 + 0.07 * Math.cos(2 * (this.theta || 0))) * dt;
         const th = this.theta;
         let lag = [0, 0];
         if (fault === 'hammer') { const b = 0.5 * (2 * mech.smooth(0.5 + 1.5 * Math.sin(th * 2)) - 1); lag = [b * 0.6 / Z[1], b * 1.2 / Z[2]]; }
@@ -724,6 +733,12 @@
         };
         if (fault === 'broken' && near(0, 1)) { hit = true; at = [0, 1]; }
         if (fault === 'idler') { if (near(1, 0)) { hit = true; at = [1, 0]; } else if (near(1, 2)) { hit = true; at = [1, 2]; } }
+        // impacts excite the housing: a short decaying ring of the whole case (exaggerated)
+        if ((hit || (fault === 'hammer' && Math.abs(Math.cos(th * 2)) > 0.97)) && !this.wasHit) this.shakeAge = 0;
+        this.wasHit = hit || (fault === 'hammer' && Math.abs(Math.cos(th * 2)) > 0.97);
+        this.shakeAge = (this.shakeAge === undefined ? 9 : this.shakeAge) + dt;
+        const shk = 0.018 * Math.exp(-this.shakeAge * 14) * Math.sin(this.shakeAge * 95);
+        tr.group.position.set(-0.45 + shk, -1.35 + 0.4 * shk, 0);
         if (hit) {
           const A = C[at[0]], B = C[at[1]], ra = tr.gears[at[0]].userData.rp;
           const u = new THREE.Vector2(B.x - A.x, B.y - A.y).normalize();

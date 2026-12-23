@@ -6,7 +6,7 @@ Tamamen çevrimdışı çalışan 18 slaytlık eğitim sunumu. Slaytlar 16:9 sab
 
 - Kurulum gerekmez. Klasörü kopyalayıp `index.html` dosyasını Chrome, Edge veya Firefox ile açın.
 - İnternet, Python, Node.js veya yerel sunucu gerekmez.
-- **Kısayollar:** `←` / `→` (veya PageUp / PageDown) slayt değiştir · `Home` / `End` ilk / son slayt · `Boşluk` animasyonu durdur / oynat · `F` tam ekran · `G` slayt listesi · `Ctrl + P` PDF çıktı.
+- **Kısayollar:** `←` / `→` (veya PageUp / PageDown) slayt değiştir · `Home` / `End` ilk / son slayt · `Boşluk` animasyonu durdur / oynat · `F` tam ekran · `G` slayt listesi · `Q` gölgelendirme kalitesi (ortam kapama) aç / kapat; eski bir dizüstünde akıcılık düşerse kapatın · `Ctrl + P` PDF çıktı.
 - Gezinme düğmeleri fare ekranın alt kenarına götürüldüğünde görünür.
 
 ## İçerik
@@ -21,7 +21,7 @@ Tamamen çevrimdışı çalışan 18 slaytlık eğitim sunumu. Slaytlar 16:9 sab
 | 06 | Motor 1/3: ateşleme, tekleme (0.5X), vuruntu, krank balansı |
 | 07 | Motor 2/3: piston etek çarpması, yatak boşluğu, yağ filmi girdabı |
 | 08 | Motor 3/3: supap / kam mekanizması, burulma titreşimi (TVD), motor takozu |
-| 09 | Redüksiyon dişli kutusu: krank 29 diş → ara dişli 31 diş → pervane 49 diş (i = 49/29), GMF ve yan bantlar |
+| 09 | Redüksiyon dişli kutusu: tek dikey hatta krank 29 diş → ara dişli 31 diş → pervane 49 diş (i = 49/29), GMF ve yan bantlar |
 | 10 | Rulman arıza frekansları (BPFO, BPFI, BSF, FTF) ve zarf analizi |
 | 11 | Pervane: kütle balansızlığı (radyal) ile hatve hatası (eksenel) ayrımı |
 | 12 | Yardımcı ekipmanlar: turboşarj, pompa kavitasyonu, kayış / alternatör |

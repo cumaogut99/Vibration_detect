@@ -31,6 +31,29 @@
     return tex;
   }
 
+  /** Sand-cast surface: multi-octave value noise (used as bump + roughness map) */
+  function makeCastTexture() {
+    const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+    const ctx = c.getContext('2d'), img = ctx.createImageData(N, N);
+    const rnd = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const val = (x, y, f, s) => {
+      const X = x / f, Y = y / f, x0 = Math.floor(X), y0 = Math.floor(Y), tx = X - x0, ty = Y - y0, P = N / f;
+      const g = (i, j) => rnd(((i % P) + P) % P, ((j % P) + P) % P, s);
+      const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+      return (g(x0, y0) * (1 - sx) + g(x0 + 1, y0) * sx) * (1 - sy) + (g(x0, y0 + 1) * (1 - sx) + g(x0 + 1, y0 + 1) * sx) * sy;
+    };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const v = 0.55 * val(x, y, 32, 1) + 0.33 * val(x, y, 8, 2) + 0.12 * val(x, y, 2, 3);
+      const k = Math.floor(165 + v * 70), i = (y * N + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = k; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    return tex;
+  }
+
   function makeCarbonTexture() {
     const c = document.createElement('canvas');
     c.width = 64; c.height = 64;
@@ -98,6 +121,112 @@
     return renderer;
   }
 
+  /* ---- STUDIO POST-PROCESSING: MSAA HDR beauty → SSAO (half res) → ACES + sRGB ---- */
+  const Post = { enabled: true, ready: false, strength: 1.0 };
+  function fsQuad(material) {
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    return { render: (r) => r.render(mesh, cam), mesh };
+  }
+  function initPost(r) {
+    if (Post.ready) return;
+    if (!r.capabilities.isWebGL2 || !THREE.SSAOShader) { Post.enabled = false; return; }
+    Post.beauty = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    const dtex = new THREE.DepthTexture();
+    dtex.type = THREE.UnsignedIntType;
+    Post.normal = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: dtex });
+    Post.ao = new THREE.WebGLRenderTarget(4, 4);
+    Post.blur = new THREE.WebGLRenderTarget(4, 4);
+    Post.normalMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
+    // hemisphere sample kernel, denser near the centre
+    const kernel = [];
+    for (let i = 0; i < 24; i++) {
+      const v = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random()).normalize();
+      let sc = i / 24; sc = 0.1 + 0.9 * sc * sc;
+      kernel.push(v.multiplyScalar(sc * (0.3 + 0.7 * Math.random())));
+    }
+    const nd = new Float32Array(16);
+    for (let i = 0; i < 16; i++) nd[i] = Math.random() * 2 - 1;
+    const noise = new THREE.DataTexture(nd, 4, 4, THREE.RedFormat, THREE.FloatType);
+    noise.wrapS = noise.wrapT = THREE.RepeatWrapping; noise.needsUpdate = true;
+    const S = THREE.SSAOShader;
+    Post.ssaoMat = new THREE.ShaderMaterial({
+      defines: Object.assign({}, S.defines, { KERNEL_SIZE: 24 }),
+      uniforms: THREE.UniformsUtils.clone(S.uniforms),
+      vertexShader: S.vertexShader, fragmentShader: S.fragmentShader, blending: THREE.NoBlending
+    });
+    const u = Post.ssaoMat.uniforms;
+    u.tNormal.value = Post.normal.texture; u.tDepth.value = Post.normal.depthTexture;
+    u.tNoise.value = noise; u.kernel.value = kernel;
+    const B = THREE.SSAOBlurShader;
+    Post.blurMat = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(B.uniforms), vertexShader: B.vertexShader, fragmentShader: B.fragmentShader });
+    Post.blurMat.uniforms.tDiffuse.value = Post.ao.texture;
+    Post.compMat = new THREE.ShaderMaterial({
+      uniforms: { tBeauty: { value: Post.beauty.texture }, tAO: { value: Post.blur.texture }, strength: { value: Post.strength }, vignette: { value: 0.22 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: [
+        'uniform sampler2D tBeauty; uniform sampler2D tAO; uniform float strength; uniform float vignette; varying vec2 vUv;',
+        'void main(){',
+        '  vec4 c = texture2D(tBeauty, vUv);',
+        '  float ao = texture2D(tAO, vUv).r;',
+        '  c.rgb *= mix(1.0, ao, strength);',
+        '  vec2 q = vUv - 0.5; c.rgb *= 1.0 - vignette * dot(q, q) * 1.6;',
+        '  gl_FragColor = vec4(c.rgb, 1.0);',
+        '  #include <tonemapping_fragment>',
+        '  #include <encodings_fragment>',
+        '}'
+      ].join('\n'),
+      depthTest: false, depthWrite: false
+    });
+    Post.compMat.toneMapped = true;
+    Post.qSSAO = fsQuad(Post.ssaoMat); Post.qBlur = fsQuad(Post.blurMat); Post.qComp = fsQuad(Post.compMat);
+    Post.ready = true;
+  }
+  function renderPost(r, scene, camera, wPx, hPx) {
+    const P = Post;
+    if (P.beauty.width !== wPx || P.beauty.height !== hPx) {
+      P.beauty.setSize(wPx, hPx);
+      const hw = Math.max(2, wPx >> 1), hh = Math.max(2, hPx >> 1);
+      P.normal.setSize(hw, hh); P.ao.setSize(hw, hh); P.blur.setSize(hw, hh);
+      P.ssaoMat.uniforms.resolution.value.set(hw, hh);
+      P.blurMat.uniforms.resolution.value.set(hw, hh);
+    }
+    // 1. HDR beauty with MSAA
+    r.setRenderTarget(P.beauty); r.clear(); r.render(scene, camera);
+    // 2. normals + depth of opaque, lit geometry only
+    const hidden = [];
+    scene.traverse(o => {
+      if (!o.visible) return;
+      const m = o.material;
+      if (o.isSprite || o.isLine || o.isPoints || (m && (m.transparent || m.isMeshBasicMaterial || m.isShadowMaterial))) { o.visible = false; hidden.push(o); }
+    });
+    const bg = scene.background, fog = scene.fog;
+    scene.background = null; scene.fog = null; scene.overrideMaterial = P.normalMat;
+    const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha();
+    r.setClearColor(0x7777ff, 1);
+    r.setRenderTarget(P.normal); r.clear(); r.render(scene, camera);
+    r.setClearColor(cc, ca);
+    scene.overrideMaterial = null; scene.background = bg; scene.fog = fog;
+    hidden.forEach(o => { o.visible = true; });
+    // 3. SSAO + blur
+    const u = P.ssaoMat.uniforms;
+    u.cameraNear.value = camera.near; u.cameraFar.value = camera.far;
+    u.cameraProjectionMatrix.value.copy(camera.projectionMatrix);
+    u.cameraInverseProjectionMatrix.value.copy(camera.projectionMatrixInverse);
+    const dist = camera.position.length();
+    u.kernelRadius.value = 0.05 * dist;
+    u.minDistance.value = 0.0004; u.maxDistance.value = 0.015;
+    r.setRenderTarget(P.ao); P.qSSAO.render(r);
+    r.setRenderTarget(P.blur); P.qBlur.render(r);
+    // 4. composite with tone mapping to the screen
+    r.setRenderTarget(null); P.qComp.render(r);
+  }
+  Vib3D._post = Post;
+  Vib3D.setQuality = function (on) { Post.enabled = !!on && Post.ready; };
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !e.altKey) Post.enabled = Post.ready && !Post.enabled;
+  });
+
   /**
    * Studio PBR Material Library with procedural bump & weave maps
    */
@@ -106,13 +235,14 @@
     if (Vib3D._mats) return Vib3D._mats;
     const brush = makeBrushedTexture();
     const carbonTex = makeCarbonTexture();
+    const castTex = makeCastTexture();
 
     Vib3D._mats = {
       steel:       new THREE.MeshStandardMaterial({ color: 0xc2ceda, metalness: 0.90, roughness: 0.22, bumpMap: brush, bumpScale: 0.006, envMap }),
       darkSteel:   new THREE.MeshStandardMaterial({ color: 0x4b5a6e, metalness: 0.84, roughness: 0.30, bumpMap: brush, bumpScale: 0.008, envMap }),
       chrome:      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.98, roughness: 0.06, envMap }),
       aluminum:    new THREE.MeshStandardMaterial({ color: 0xdce4ee, metalness: 0.85, roughness: 0.24, bumpMap: brush, bumpScale: 0.005, envMap }),
-      castIron:    new THREE.MeshStandardMaterial({ color: 0x263347, metalness: 0.58, roughness: 0.52, bumpMap: brush, bumpScale: 0.014, envMap }),
+      castIron:    new THREE.MeshStandardMaterial({ color: 0x263347, metalness: 0.5, roughness: 0.75, bumpMap: castTex, bumpScale: 0.003, roughnessMap: castTex, envMap }),
       brass:       new THREE.MeshStandardMaterial({ color: 0xe0ae4c, metalness: 0.90, roughness: 0.22, bumpMap: brush, bumpScale: 0.005, envMap }),
       copper:      new THREE.MeshStandardMaterial({ color: 0xc87544, metalness: 0.88, roughness: 0.25, envMap }),
       ceramic:     new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.05, roughness: 0.16, envMap }),
@@ -136,8 +266,8 @@
       // --- Realistic cutaway / casting materials ---
       section:     new THREE.MeshStandardMaterial({ color: 0x520c05, metalness: 0.05, roughness: 0.70, envMap, envMapIntensity: 0.4 }),
       liner:       new THREE.MeshStandardMaterial({ color: 0x5d6876, metalness: 0.85, roughness: 0.28, envMap }),
-      castAlu:     new THREE.MeshStandardMaterial({ color: 0x9aa4b0, metalness: 0.55, roughness: 0.58, bumpMap: brush, bumpScale: 0.004, envMap }),
-      castDark:    new THREE.MeshStandardMaterial({ color: 0x3a4556, metalness: 0.55, roughness: 0.55, envMap }),
+      castAlu:     new THREE.MeshStandardMaterial({ color: 0x8f98a3, metalness: 0.6, roughness: 0.78, bumpMap: castTex, bumpScale: 0.0025, roughnessMap: castTex, envMap }),
+      castDark:    new THREE.MeshStandardMaterial({ color: 0x3a4556, metalness: 0.5, roughness: 0.72, bumpMap: castTex, bumpScale: 0.0025, roughnessMap: castTex, envMap }),
       forged:      new THREE.MeshStandardMaterial({ color: 0x8c97a5, metalness: 0.88, roughness: 0.34, envMap }),
       journal:     new THREE.MeshStandardMaterial({ color: 0xe6ebf1, metalness: 1.0, roughness: 0.10, envMap }),
       bronze:      new THREE.MeshStandardMaterial({ color: 0xb5833a, metalness: 0.90, roughness: 0.30, envMap }),
@@ -154,6 +284,29 @@
     return Vib3D._mats;
   };
 
+  let _floorMat = null, _backdrop = null;
+  function studioFloorMat() {
+    if (_floorMat) return _floorMat;
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const x = c.getContext('2d');
+    const img = x.createImageData(256, 256);
+    for (let i = 0; i < 256 * 256; i++) { const v = 120 + Math.floor(Math.random() * 30); img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+    x.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30);
+    _floorMat = new THREE.MeshStandardMaterial({ color: 0x08090a, roughness: 0.9, metalness: 0.0, roughnessMap: t, envMapIntensity: 0.06 });
+    return _floorMat;
+  }
+  function studioBackdrop() {
+    if (_backdrop) return _backdrop;
+    const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#454a52'); g.addColorStop(0.55, '#2e3237'); g.addColorStop(1, '#202327');
+    x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+    _backdrop = new THREE.CanvasTexture(c); _backdrop.encoding = THREE.sRGBEncoding;
+    return _backdrop;
+  }
+
   /**
    * Create studio-lit 3D scene with crisp shadows & subtle aerospace pedestal grid
    */
@@ -163,16 +316,16 @@
     const scene = new THREE.Scene();
     scene.environment = envMap;
 
-    const camera = new THREE.PerspectiveCamera(opts.fov || 36, 16 / 9, 0.05, 200);
+    const camera = new THREE.PerspectiveCamera(opts.fov || 36, 16 / 9, 0.1, 60);
     const camPos = opts.camPos || [0, 3.0, 8.0];
     const target = opts.target || [0, 0, 0];
     camera.position.set(camPos[0], camPos[1], camPos[2]);
     camera.lookAt(target[0], target[1], target[2]);
 
-    const hemi = new THREE.HemisphereLight(0xeef1f4, 0x2a2d32, 0.62);
+    const hemi = new THREE.HemisphereLight(0xeef1f4, 0x2a2d32, 0.38);
     scene.add(hemi);
 
-    const key = new THREE.DirectionalLight(0xffffff, 1.65);
+    const key = new THREE.DirectionalLight(0xfff8ee, 1.45);
     key.position.set(7, 12, 9);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
@@ -191,20 +344,21 @@
     warmFill.position.set(5, -5, 6);
     scene.add(warmFill);
 
+    // Studio floor: a real, slightly rough surface that receives shadows and ambient
+    // occlusion, fading into the backdrop gradient through fog.
+    const gridY = typeof opts.gridY === 'number' ? opts.gridY : -2.4;
     if (opts.grid !== false) {
-      const gridY = typeof opts.gridY === 'number' ? opts.gridY : -2.4;
-      const grid = new THREE.GridHelper(20, 28, 0x6b7280, 0x3a3f46);
-      grid.position.y = gridY;
-      grid.material.transparent = true;
-      grid.material.opacity = 0.35;
-      scene.add(grid);
-      // Soft contact-shadow catcher on the studio floor
-      const catcher = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.32 }));
-      catcher.rotation.x = -Math.PI / 2;
-      catcher.position.y = gridY + 0.002;
-      catcher.receiveShadow = true;
-      scene.add(catcher);
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), studioFloorMat());
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = gridY;
+      floor.receiveShadow = true;
+      floor.userData.isFloor = true;
+      scene.add(floor);
     }
+    scene.background = studioBackdrop();
+    scene.fog = new THREE.Fog(0x24272c, 16, 34);
+    scene.userData.key = key;
+    scene.add(key.target);
 
     return {
       scene,
@@ -246,6 +400,21 @@
       };
     }
 
+    if (!view._fitted) {
+      view._fitted = true;
+      const box = new THREE.Box3();
+      view.scene.traverse(o => { if (o.isMesh && !o.userData.isFloor && o.visible && !(o.material && o.material.isShadowMaterial)) box.expandByObject(o); });
+      const key = view.scene.userData.key;
+      if (key && !box.isEmpty()) {
+        const c = box.getCenter(new THREE.Vector3()), rad = Math.min(9, box.getBoundingSphere(new THREE.Sphere()).radius * 1.05);
+        key.target.position.copy(c);
+        key.position.copy(c).add(new THREE.Vector3(0.45, 0.8, 0.55).normalize().multiplyScalar(rad * 3 + 4));
+        const sc = key.shadow.camera;
+        sc.left = -rad; sc.right = rad; sc.top = rad; sc.bottom = -rad; sc.near = 0.5; sc.far = rad * 6 + 10;
+        sc.updateProjectionMatrix();
+        key.shadow.radius = 4;
+      }
+    }
     if (!view._shadowed) {
       view._shadowed = true;
       view.scene.traverse(o => {
@@ -255,7 +424,6 @@
       });
     }
 
-    view.scene.background = new THREE.Color(0x2b2f35);
 
     const w = Math.max(120, Math.floor(host.clientWidth));
     const h = Math.max(90, Math.floor(host.clientHeight));
@@ -269,7 +437,9 @@
     }
 
     if (activeControls) activeControls.update();
-    renderer.render(view.scene, view.camera);
+    initPost(renderer);
+    if (Post.enabled && Post.ready) renderPost(renderer, view.scene, view.camera, Math.round(w * pr), Math.round(h * pr));
+    else renderer.render(view.scene, view.camera);
   };
 
   /* ========================================================================

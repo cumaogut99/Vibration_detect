@@ -310,15 +310,18 @@
         <p class="slide-lead">İki kavramanın frekansı aynıdır: <code>GMF = 29·f<sub>k</sub> = 31·f<sub>a</sub> = 49·f<sub>p</sub></code>. Yan bant aralığı (Δf) arızanın hangi dişlide olduğunu gösterir.</p>
       </div>
       <div class="slide-body">
-        <div class="lab-layout">
+        <div class="lab-layout" style="grid-template-columns: 0.82fr 1.18fr;">
           <div class="col-stack">
-            <div class="canvas-box view3d" style="flex: 1.35;">
+            <div class="canvas-box view3d" style="flex: 1;">
               <div id="three-s9g" class="three-host"></div>
               <div class="hud-overlay">
-                <div class="hud-row"><span class="hud-chip">Z = 29 (krank) · Z = 31 (ara) · Z = 49 (pervane şaftı)</span><span class="hud-chip hint">Sürükle: döndür</span></div>
+                <div class="hud-row"><span class="hud-chip">Tek hatta üç düz dişli · yataklı krank ve ara dişli</span><span class="hud-chip hint">Sürükle: döndür</span></div>
               </div>
             </div>
-            <div class="card" style="gap: 10px;">
+            <div id="s9g-note" class="note-box"></div>
+          </div>
+          <div class="col-stack">
+            <div class="card" style="gap: 8px; flex: none;">
               <div class="control-strip">
                 <button type="button" class="pill-btn" data-s9g-fault="normal">Sağlam</button>
                 <button type="button" class="pill-btn danger active" data-s9g-fault="broken">Krank dişlisinde çatlak diş</button>
@@ -331,10 +334,7 @@
                 <label class="slider-row"><div class="slider-head"><span>Krank devri</span><output id="s9g-rpm-out">3000 RPM</output></div><input type="range" id="s9g-rpm" min="1500" max="6000" step="100" value="3000"></label>
               </div>
               <div id="s9g-meta" class="meta-strip"></div>
-              <div id="s9g-note" class="note-box"></div>
             </div>
-          </div>
-          <div class="col-stack">
             <div class="canvas-box"><canvas id="cv-s9g-time"></canvas></div>
             <div class="canvas-box"><canvas id="cv-s9g-fft"></canvas></div>
           </div>
@@ -702,6 +702,7 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
+<script src="vendor/SSAOShader.js"></script>
 <script src="js/dsp.js"></script>
 <script src="js/plots.js"></script>
 <script src="js/engine3d.js"></script>
