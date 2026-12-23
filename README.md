@@ -16,7 +16,7 @@ Tamamen çevrimdışı çalışan 18 slaytlık eğitim sunumu. Slaytlar 16:9 sab
 | 01 | Kapak |
 | 02 | Titreşim dayanım testi ile titreşimle arıza tespiti arasındaki fark |
 | 03 | Genel RMS normalken zarf spektrumunda rulman hasarı |
-| 04 | İvme, hız ve yer değiştirme: frekans değişirken hangisi sabit kalır (x = a/(2πf)²) |
+| 04 | İvme, hız ve yer değiştirme: uçak ve braket için ivme–zaman grafikleri, kök gerilmesi (x = a/(2πf)²) |
 | 05 | Zaman sinyali, FFT, yan bantlar ve zarf (tek eksende hareket eden yaylı kütle, her tahrik frekansı ayrı açılıp kapatılabilir) |
 | 06 | Motor 1/3: ateşleme, tekleme (0.5X), vuruntu, krank balansı |
 | 07 | Motor 2/3: piston etek çarpması, yatak boşluğu, yağ filmi girdabı |

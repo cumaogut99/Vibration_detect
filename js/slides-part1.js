@@ -363,58 +363,38 @@
       }
       this.drawCurve();
     },
-    drawCurve: function () {
-      const p = VibPlots.prepCanvas(document.getElementById('cv-s4p-curve'));
-      if (!p) return;
-      const { ctx, w, h, theme } = p;
-      const padL = 56, padR = 18, padT = 30, padB = 26, pw = w - padL - padR, ph = h - padT - padB;
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
-      const fx = f => padL + (Math.log10(f) / 4) * pw;          // 1 Hz … 10 kHz
-      const yDec = 8;                                            // 8 decades of relative amplitude
-      const fy = r => padT + ph * (1 - (Math.log10(r) + yDec / 2) / yDec);
-      ctx.strokeStyle = theme.grid; ctx.lineWidth = 1; ctx.beginPath();
-      for (let d = 0; d <= 4; d++) { ctx.moveTo(fx(Math.pow(10, d)), padT); ctx.lineTo(fx(Math.pow(10, d)), padT + ph); }
-      for (let d = 0; d <= yDec; d += 2) { const y = padT + ph * d / yDec; ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); }
-      ctx.stroke();
-      ctx.strokeStyle = theme.gridStrong; ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
-      // relative amplitude vs f, normalised to 1 at the current frequency
-      const f0 = this.freq;
-      const ex = { acc: { a: 0, v: -1, x: -2 }, vel: { a: 1, v: 0, x: -1 }, disp: { a: 2, v: 1, x: 0 } }[this.hold];
-      const lines = [
-        { k: 'x', col: theme.cyan, lab: 'Yer değiştirme x' },
-        { k: 'v', col: theme.green, lab: 'Hız v' },
-        { k: 'a', col: theme.red, lab: 'İvme a' }
-      ];
-      ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, pw, ph); ctx.clip();
-      lines.forEach(L => {
-        ctx.strokeStyle = L.col; ctx.lineWidth = 2; ctx.beginPath();
-        for (let i = 0; i <= 80; i++) {
-          const f = Math.pow(10, (i / 80) * 4);
-          const r = Math.pow(f / f0, ex[L.k]);
-          const X = fx(f), Y = fy(r);
-          if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
-        }
-        ctx.stroke();
+    /** acceleration–time traces: left = 9g manoeuvre (quasi-static), right = bracket tip vibration */
+    drawCurve: function (t) {
+      if (t === undefined) t = this._lastT || 0;
+      this._lastT = t;
+      const theme = VibPlots.theme(), k = this.kin(), f = this.freq, A = k.aG;
+      const yMax = Math.ceil(Math.max(10, A) * 1.2);
+      // left: pull-up 1 g → 9 g, hold, release (period 10 s), light buffet
+      const fsL = 40, LL = 8 * fsL;
+      const genL = n => {
+        const tt = ((n / fsL) % 10 + 10) % 10;
+        const ramp = x => x <= 0 ? 0 : (x >= 1 ? 1 : x * x * (3 - 2 * x));
+        const g = 1 + 8 * (ramp(tt / 1.5) - ramp((tt - 7) / 1.5));
+        return g + 0.12 * Math.sin(n * 1.9) + 0.08 * VibDSP.noiseAt(n, 404);
+      };
+      const swL = VibDSP.sweep(genL, LL, t, 8);
+      VibPlots.drawWaveform(document.getElementById('cv-s4p-acc-left'), swL.disp, {
+        title: 'Uçak, ivme [g]', sweep: swL.sweep, yMax,
+        xMax: 8, xDivs: 4, xUnit: 's', color: theme.red,
+        badge: '≈ 0 Hz, sürekli'
       });
-      ctx.restore();
-      ctx.setLineDash([4, 3]); ctx.strokeStyle = theme.muted; ctx.beginPath(); ctx.moveTo(fx(f0), padT); ctx.lineTo(fx(f0), padT + ph); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = "12.5px 'Segoe UI', Calibri, Arial, sans-serif"; ctx.fillStyle = theme.muted; ctx.textAlign = 'center';
-      ['1', '10', '100', '1k', '10k Hz'].forEach((t, d) => ctx.fillText(t, Math.min(fx(Math.pow(10, d)), padL + pw - 20), h - 8));
-      ctx.textAlign = 'left'; ctx.fillStyle = theme.text; ctx.font = "600 15px 'Segoe UI', Calibri, Arial, sans-serif";
-      ctx.fillText('Seçili frekansa göre bağıl genlik (log–log)', padL, 20);
-      ctx.font = "13px 'Segoe UI', Calibri, Arial, sans-serif";
-      const slope = e => e === 0 ? 'sabit' : (e > 0 ? '∝ f' + (e === 2 ? '²' : '') : '∝ 1/f' + (e === -2 ? '²' : ''));
-      // legend box (bottom-left, where the curves meet the frame least)
-      const lx = padL + 10, ly = padT + ph - 76;
-      ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(lx - 4, ly - 4, 232, 70);
-      ctx.strokeStyle = theme.grid; ctx.strokeRect(lx - 4, ly - 4, 232, 70);
-      lines.forEach((L, i) => {
-        const yy = ly + 12 + i * 21;
-        ctx.strokeStyle = L.col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(lx + 4, yy - 4); ctx.lineTo(lx + 26, yy - 4); ctx.stroke();
-        ctx.fillStyle = theme.text; ctx.fillText(L.lab + ' ' + slope(ex[L.k]), lx + 34, yy);
+      // right: bracket tip, sinusoidal at f; shown as a slowed-down sweep of 4 cycles
+      const LR = 240, fsR = LR * f / 4;
+      const genR = n => A * Math.sin(2 * Math.PI * f * n / fsR);
+      const swR = VibDSP.sweep(genR, LR, t, 3);
+      const winMs = 4000 / f;
+      const unit = winMs >= 1000 ? 's' : (winMs >= 5 ? 'ms' : 'µs');
+      const xMaxR = unit === 's' ? winMs / 1000 : (unit === 'ms' ? winMs : winMs * 1000);
+      VibPlots.drawWaveform(document.getElementById('cv-s4p-acc-right'), swR.disp, {
+        title: 'Braket ucu [g]', sweep: swR.sweep, yMax,
+        xMax: xMaxR, xDivs: 4, xUnit: unit, color: theme.cyan,
+        badge: (A >= 10 ? A.toFixed(0) : A.toFixed(1)) + ' g · ' + (f >= 1000 ? (f / 1000).toFixed(2) + ' kHz' : f.toFixed(1) + ' Hz')
       });
-      ctx.save(); ctx.translate(16, padT + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillStyle = theme.muted;
-      ctx.fillText('bağıl genlik (log)', 0, 0); ctx.restore();
     },
     render: function (t) {
       if (!this.view) return;
@@ -488,7 +468,7 @@
       p.gDn.position.set(tipX + 0.22, p.rootY - visAmp, 0.25);
 
       Vib3D.mount('three-s4p', this.view);
-      this.drawCurve();
+      this.drawCurve(t);
     }
   };
 
